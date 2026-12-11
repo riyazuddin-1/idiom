@@ -85,7 +85,38 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 
 func SessionTokenHandler(w http.ResponseWriter, r *http.Request) {
 	req := request.Get(r, "payload").(*middlewares.TokenRequest)
-	project := request.Get(r, "project").(*projects.Project)
+
+	project, ok, err := config.Projects.ResolveActive(
+		r.Context(),
+		req.ProjectID,
+	)
+	if err != nil {
+		log.Printf(
+			"token exchange project resolution errored project=%q: %v",
+			req.ProjectID,
+			err,
+		)
+		response.Error(
+			w,
+			http.StatusInternalServerError,
+			"Failed to resolve project",
+		)
+		return
+	}
+
+	if !ok {
+		log.Printf(
+			"token exchange failed project=%q: project not found",
+			req.ProjectID,
+		)
+		response.Error(
+			w,
+			http.StatusUnauthorized,
+			"Invalid authorization code",
+		)
+		return
+	}
+
 	var payload loginCodeScope
 
 	if err := crypto.DecryptJSON(
