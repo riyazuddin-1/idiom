@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"idiom-api-services/api/console/config"
 	api "idiom-api-services/api/console/routes"
@@ -59,6 +60,9 @@ func main() {
 		BaseContext: func(_ net.Listener) context.Context {
 			return ctx
 		},
+		ReadTimeout:  15 * time.Second,
+		WriteTimeout: 15 * time.Second,
+		IdleTimeout:  60 * time.Second,
 	}
 
 	log.Printf("Console server listening on :%s", port)

@@ -9,7 +9,7 @@ import (
 	"idiom-api-services/domains/sessions"
 	"idiom-api-services/packages/crypto"
 	"idiom-api-services/packages/jwt"
-	response "idiom-api-services/packages/responses"
+	response "idiom-api-services/packages/response"
 	"log"
 	"net/http"
 	"time"

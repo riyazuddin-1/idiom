@@ -8,6 +8,12 @@ import (
 	"idiom-api-services/packages/crypto"
 )
 
+var (
+	ErrNameRequired  = errors.New("org_name_required")
+	ErrInvalidStatus = errors.New("invalid_org_status")
+	ErrNotFound      = errors.New("org_not_found")
+)
+
 type CreateInput struct {
 	Name string `json:"name"`
 	Slug string `json:"slug"`
@@ -30,7 +36,7 @@ func Create(
 ) (*Organization, error) {
 	name := strings.TrimSpace(input.Name)
 	if name == "" {
-		return nil, errors.New("organization name is required")
+		return nil, ErrNameRequired
 	}
 
 	slug := strings.TrimSpace(strings.ToLower(input.Slug))
@@ -63,7 +69,7 @@ func Update(
 	slug := strings.TrimSpace(strings.ToLower(input.Slug))
 
 	if name == "" {
-		return nil, errors.New("organization name is required")
+		return nil, ErrNameRequired
 	}
 
 	if slug == "" {
@@ -94,7 +100,7 @@ func UpdateStatus(
 	status = strings.TrimSpace(strings.ToLower(status))
 
 	if status != "active" && status != "inactive" {
-		return nil, errors.New("invalid organization status")
+		return nil, ErrInvalidStatus
 	}
 
 	organization, err := repo.UpdateStatus(

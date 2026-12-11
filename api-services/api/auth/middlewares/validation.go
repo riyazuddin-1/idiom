@@ -3,7 +3,7 @@ package middlewares
 import (
 	"encoding/json"
 	"errors"
-	response "idiom-api-services/packages/responses"
+	response "idiom-api-services/packages/response"
 	"net/http"
 	"net/mail"
 	"strings"

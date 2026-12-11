@@ -2,7 +2,6 @@ package organizations
 
 import (
 	"context"
-	"errors"
 
 	"idiom-api-services/packages/database/postgres"
 )
@@ -233,7 +232,7 @@ func (r *Repository) Delete(
 	}
 
 	if result.RowsAffected() == 0 {
-		return errors.New("organization not found")
+		return ErrNotFound
 	}
 
 	return nil

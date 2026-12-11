@@ -1,7 +1,7 @@
 package web
 
 import (
-	response "idiom-api-services/packages/responses"
+	response "idiom-api-services/packages/response"
 	"idiom-api-services/web/auth/handlers"
 	"net/http"
 )

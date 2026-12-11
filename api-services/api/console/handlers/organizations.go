@@ -1,12 +1,13 @@
 package handlers
 
 import (
-	"encoding/json"
 	"errors"
 	authmiddlewares "idiom-api-services/api/auth/middlewares"
 	"idiom-api-services/api/console/config"
+	"idiom-api-services/api/console/middlewares"
 	"idiom-api-services/domains/organizations"
-	response "idiom-api-services/packages/responses"
+	"idiom-api-services/packages/request"
+	response "idiom-api-services/packages/response"
 	"log"
 	"net/http"
 )
@@ -19,17 +20,13 @@ func CreateOrganizationHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req organizations.CreateInput
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		response.Error(w, http.StatusBadRequest, "Invalid request body")
-		return
-	}
+	req := request.Get(r, "payload").(*organizations.CreateInput)
 
 	organization, err := organizations.Create(
 		r.Context(),
 		config.OrganizationRepo,
 		user.IdentityID,
-		req,
+		*req,
 	)
 	if err != nil {
 		log.Printf(
@@ -38,7 +35,7 @@ func CreateOrganizationHandler(w http.ResponseWriter, r *http.Request) {
 			err,
 		)
 
-		if errors.Is(err, errors.New("organization name is required")) {
+		if errors.Is(err, organizations.ErrNameRequired) {
 			response.Error(w, http.StatusBadRequest, "Organization name is required")
 			return
 		}
@@ -70,18 +67,14 @@ func UpdateOrganizationHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req organizations.UpdateInput
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		response.Error(w, http.StatusBadRequest, "Invalid request body")
-		return
-	}
+	req := request.Get(r, "payload").(*organizations.UpdateInput)
 
 	organization, err := organizations.Update(
 		r.Context(),
 		config.OrganizationRepo,
 		user.IdentityID,
 		organizationID,
-		req,
+		*req,
 	)
 	if err != nil {
 		log.Printf(
@@ -118,14 +111,7 @@ func UpdateOrganizationStatusHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req struct {
-		Status string `json:"status"`
-	}
-
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		response.Error(w, http.StatusBadRequest, "Invalid request body")
-		return
-	}
+	req := request.Get(r, "payload").(*middlewares.StatusPayload)
 
 	organization, err := organizations.UpdateStatus(
 		r.Context(),

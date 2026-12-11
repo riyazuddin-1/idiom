@@ -1,12 +1,13 @@
 package handlers
 
 import (
-	"encoding/json"
 	"errors"
 	authmiddlewares "idiom-api-services/api/auth/middlewares"
 	"idiom-api-services/api/console/config"
-	"idiom-api-services/domains/org_members"
-	response "idiom-api-services/packages/responses"
+	"idiom-api-services/api/console/middlewares"
+	"idiom-api-services/domains/organizations"
+	"idiom-api-services/packages/request"
+	response "idiom-api-services/packages/response"
 	"log"
 	"net/http"
 )
@@ -25,7 +26,7 @@ func ListOrganizationMembersHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	members, err := org_members.ListByOrganizationID(
+	members, err := organizations.ListMembersByOrganizationID(
 		r.Context(),
 		config.MemberRepo,
 		organizationID,
@@ -67,16 +68,9 @@ func UpdateOrganizationMemberStatusHandler(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	var req struct {
-		Status string `json:"status"`
-	}
+	req := request.Get(r, "payload").(*middlewares.StatusPayload)
 
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		response.Error(w, http.StatusBadRequest, "Invalid request body")
-		return
-	}
-
-	member, err := org_members.UpdateStatus(
+	member, err := organizations.UpdateMemberStatus(
 		r.Context(),
 		config.MemberRepo,
 		organizationID,
@@ -93,9 +87,9 @@ func UpdateOrganizationMemberStatusHandler(w http.ResponseWriter, r *http.Reques
 		)
 
 		switch {
-		case errors.Is(err, org_members.ErrInvalidMemberStatus):
+		case errors.Is(err, organizations.ErrInvalidMemberStatus):
 			response.Error(w, http.StatusBadRequest, "Invalid member status")
-		case errors.Is(err, org_members.ErrMemberNotFound):
+		case errors.Is(err, organizations.ErrMemberNotFound):
 			response.Error(w, http.StatusNotFound, "Member not found")
 		default:
 			response.Error(w, http.StatusInternalServerError, "Failed to update member status")
@@ -131,7 +125,7 @@ func DeleteOrganizationMemberHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := org_members.Delete(
+	if err := organizations.DeleteMember(
 		r.Context(),
 		config.MemberRepo,
 		organizationID,
@@ -145,7 +139,7 @@ func DeleteOrganizationMemberHandler(w http.ResponseWriter, r *http.Request) {
 			err,
 		)
 
-		if errors.Is(err, org_members.ErrMemberNotFound) {
+		if errors.Is(err, organizations.ErrMemberNotFound) {
 			response.Error(w, http.StatusNotFound, "Member not found")
 			return
 		}

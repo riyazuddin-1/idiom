@@ -29,9 +29,9 @@ func ResolveActive(ctx context.Context, repo *Repository, identifier string) (*P
 }
 
 var (
-	ErrProjectNotFound      = errors.New("project not found")
-	ErrProjectNameRequired  = errors.New("project name is required")
-	ErrInvalidProjectStatus = errors.New("invalid project status")
+	ErrProjectNotFound      = errors.New("project_not_found")
+	ErrProjectNameRequired  = errors.New("project_name_required")
+	ErrInvalidProjectStatus = errors.New("invalid_project_status")
 )
 
 type CreateInput struct {

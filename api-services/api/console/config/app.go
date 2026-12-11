@@ -3,7 +3,6 @@ package config
 import (
 	"context"
 	"idiom-api-services/domains/identities"
-	"idiom-api-services/domains/org_members"
 	"idiom-api-services/domains/organizations"
 	"idiom-api-services/domains/projects"
 	"idiom-api-services/domains/sessions"
@@ -17,7 +16,7 @@ var (
 	IdentityRepo     *identities.Repository
 	SessionRepo      *sessions.Repository
 	OrganizationRepo *organizations.Repository
-	MemberRepo       *org_members.Repository
+	MemberRepo       *organizations.MemberRepository
 	ProjectRepo      *projects.Repository
 	JWTSettings      *jwt.JWTSettings
 )
@@ -34,7 +33,7 @@ func Initialize(ctx context.Context) error {
 	IdentityRepo = identities.NewRepository(PG)
 	SessionRepo = sessions.NewRepository(PG)
 	OrganizationRepo = organizations.NewRepository(PG)
-	MemberRepo = org_members.NewRepository(PG)
+	MemberRepo = organizations.NewMemberRepository(PG)
 	ProjectRepo = projects.NewRepository(PG)
 
 	JWTSettings = jwt.NewJWTSettings(

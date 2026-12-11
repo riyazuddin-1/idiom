@@ -6,7 +6,7 @@ import (
 	"idiom-api-services/api/auth/config"
 	"idiom-api-services/api/auth/handlers"
 	"idiom-api-services/api/auth/middlewares"
-	response "idiom-api-services/packages/responses"
+	response "idiom-api-services/packages/response"
 )
 
 func Mount(mux *http.ServeMux) {

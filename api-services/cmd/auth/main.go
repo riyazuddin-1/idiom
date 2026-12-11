@@ -7,10 +7,11 @@ import (
 	"net/http"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"idiom-api-services/api/auth/config"
 	"idiom-api-services/api/auth/handlers"
-	"idiom-api-services/api/auth/middlewares"
+	"idiom-api-services/packages/middleware"
 	api "idiom-api-services/api/auth/routes"
 	web "idiom-api-services/web/auth/routes"
 )
@@ -36,9 +37,14 @@ func main() {
 	webMux := http.NewServeMux()
 	web.Mount(webMux)
 
-	apiHandler := middlewares.CORS(http.StripPrefix("/api/v1", apiMux))
+	apiHandler := middleware.CORS(config.CORSAllowedOrigins)(http.StripPrefix("/api/v1", apiMux))
 	mux.Handle("/api/v1/", apiHandler)
 	mux.Handle("/", webMux)
+
+	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("ok"))
+	})
 
 	mux.Handle(
 		"GET /.well-known/jwks.json",
@@ -51,6 +57,9 @@ func main() {
 		BaseContext: func(_ net.Listener) context.Context {
 			return ctx
 		},
+		ReadTimeout:  15 * time.Second,
+		WriteTimeout: 15 * time.Second,
+		IdleTimeout:  60 * time.Second,
 	}
 
 	log.Println("Server listening on :8080")

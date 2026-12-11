@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"idiom-api-services/domains/projects"
-	response "idiom-api-services/packages/responses"
+	response "idiom-api-services/packages/response"
 	"log"
 	"net/http"
 	"strings"

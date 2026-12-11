@@ -3,7 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"idiom-api-services/api/auth/config"
-	response "idiom-api-services/packages/responses"
+	response "idiom-api-services/packages/response"
 	"net/http"
 )
 

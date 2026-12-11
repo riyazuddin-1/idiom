@@ -1,12 +1,12 @@
 package handlers
 
 import (
-	"encoding/json"
 	"errors"
 	authmiddlewares "idiom-api-services/api/auth/middlewares"
 	"idiom-api-services/api/console/config"
 	"idiom-api-services/domains/projects"
-	response "idiom-api-services/packages/responses"
+	"idiom-api-services/packages/request"
+	response "idiom-api-services/packages/response"
 	"log"
 	"net/http"
 )
@@ -66,18 +66,14 @@ func CreateOrganizationProjectHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req projects.CreateInput
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		response.Error(w, http.StatusBadRequest, "Invalid request body")
-		return
-	}
+	req := request.Get(r, "payload").(*projects.CreateInput)
 
 	project, err := projects.Create(
 		r.Context(),
 		config.ProjectRepo,
 		organizationID,
 		user.IdentityID,
-		req,
+		*req,
 	)
 	if err != nil {
 		log.Printf(
@@ -168,11 +164,7 @@ func UpdateOrganizationProjectHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req projects.UpdateInput
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		response.Error(w, http.StatusBadRequest, "Invalid request body")
-		return
-	}
+	req := request.Get(r, "payload").(*projects.UpdateInput)
 
 	project, err := projects.Update(
 		r.Context(),
@@ -180,7 +172,7 @@ func UpdateOrganizationProjectHandler(w http.ResponseWriter, r *http.Request) {
 		organizationID,
 		projectID,
 		user.IdentityID,
-		req,
+		*req,
 	)
 	if err != nil {
 		log.Printf(

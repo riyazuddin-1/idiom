@@ -3,7 +3,7 @@ package handlers
 import (
 	authmiddlewares "idiom-api-services/api/auth/middlewares"
 	"idiom-api-services/api/console/config"
-	response "idiom-api-services/packages/responses"
+	response "idiom-api-services/packages/response"
 	"log"
 	"net/http"
 )
