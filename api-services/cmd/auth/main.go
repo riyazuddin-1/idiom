@@ -1,7 +1,9 @@
+// cmd/auth/main.go
 package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net"
 	"net/http"
@@ -11,8 +13,8 @@ import (
 
 	"idiom-api-services/api/auth/config"
 	"idiom-api-services/api/auth/handlers"
-	"idiom-api-services/packages/middleware"
 	api "idiom-api-services/api/auth/routes"
+	"idiom-api-services/packages/middleware"
 	web "idiom-api-services/web/auth/routes"
 )
 
@@ -23,6 +25,7 @@ func main() {
 		syscall.SIGTERM,
 	)
 	defer stop()
+
 	if err := config.Initialize(ctx); err != nil {
 		log.Fatal(err)
 	}
@@ -62,6 +65,31 @@ func main() {
 		IdleTimeout:  60 * time.Second,
 	}
 
-	log.Println("Server listening on :8080")
-	log.Fatal(server.ListenAndServe())
+	errCh := make(chan error, 1)
+	go func() {
+		log.Println("Server listening on :8080")
+		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			errCh <- err
+		}
+		close(errCh)
+	}()
+
+	select {
+	case err := <-errCh:
+		if err != nil {
+			log.Printf("Server error: %v", err)
+		}
+	case <-ctx.Done():
+		stop()
+		log.Println("Shutting down server...")
+
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+
+		if err := server.Shutdown(shutdownCtx); err != nil {
+			log.Printf("Graceful shutdown failed, forcing close: %v", err)
+			_ = server.Close()
+		}
+		<-errCh
+	}
 }

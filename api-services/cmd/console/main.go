@@ -1,7 +1,9 @@
+// cmd/console/main.go
 package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net"
 	"net/http"
@@ -22,6 +24,7 @@ func main() {
 		syscall.SIGTERM,
 	)
 	defer stop()
+
 	if err := config.Initialize(ctx); err != nil {
 		log.Fatal(err)
 	}
@@ -65,6 +68,31 @@ func main() {
 		IdleTimeout:  60 * time.Second,
 	}
 
-	log.Printf("Console server listening on :%s", port)
-	log.Fatal(server.ListenAndServe())
+	errCh := make(chan error, 1)
+	go func() {
+		log.Printf("Console server listening on :%s", port)
+		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			errCh <- err
+		}
+		close(errCh)
+	}()
+
+	select {
+	case err := <-errCh:
+		if err != nil {
+			log.Printf("Console server error: %v", err)
+		}
+	case <-ctx.Done():
+		stop()
+		log.Println("Shutting down console server...")
+
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+
+		if err := server.Shutdown(shutdownCtx); err != nil {
+			log.Printf("Graceful shutdown failed, forcing close: %v", err)
+			_ = server.Close()
+		}
+		<-errCh
+	}
 }
