@@ -29,7 +29,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, http.StatusInternalServerError, "Project is not configured")
 		return
 	}
-	req := request.Get(r, "payload").(middlewares.LoginRequest)
+	req := request.Get(r, "payload").(*middlewares.LoginRequest)
 	projectID := project.ID
 
 	identity, ok, err := config.Identities.Login(r.Context(), projectID, req.Email, req.Password)
@@ -84,8 +84,8 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func SessionTokenHandler(w http.ResponseWriter, r *http.Request) {
-	req := request.Get(r, "payload").(middlewares.TokenRequest)
-	project := request.Get(r, "project").(projects.Project)
+	req := request.Get(r, "payload").(*middlewares.TokenRequest)
+	project := request.Get(r, "project").(*projects.Project)
 	var payload loginCodeScope
 
 	if err := crypto.DecryptJSON(
@@ -231,7 +231,7 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func RegisterHandler(w http.ResponseWriter, r *http.Request) {
-	req := request.Get(r, "payload").(middlewares.RegisterRequest)
+	req := request.Get(r, "payload").(*middlewares.RegisterRequest)
 	project, ok := request.Get(r, "project").(*projects.Project)
 	if !ok || project == nil {
 		response.Error(w, http.StatusInternalServerError, "Project is not configured")
@@ -305,7 +305,7 @@ func VerifyHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func SendPasswordResetHandler(w http.ResponseWriter, r *http.Request) {
-	req := request.Get(r, "payload").(middlewares.PasswordResetEmailRequest)
+	req := request.Get(r, "payload").(*middlewares.PasswordResetEmailRequest)
 	project, ok := request.Get(r, "project").(*projects.Project)
 	if !ok || project == nil {
 		response.Error(w, http.StatusInternalServerError, "Project is not configured")
@@ -325,7 +325,7 @@ func SendPasswordResetHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func UpdatePasswordHandler(w http.ResponseWriter, r *http.Request) {
-	req := request.Get(r, "payload").(middlewares.PasswordResetRequest)
+	req := request.Get(r, "payload").(*middlewares.PasswordResetRequest)
 	var payload helpers.Scope
 	if err := crypto.DecryptJSON(req.Scope, config.VerificationSecret, &payload); err != nil {
 		log.Printf("password update failed: invalid scope: %v", err)
