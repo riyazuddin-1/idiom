@@ -12,17 +12,16 @@ import (
 )
 
 var (
-	PG               *postgres.Postgres
-	IdentityRepo     *identities.Repository
-	SessionRepo      *sessions.Repository
-	OrganizationRepo *organizations.Repository
-	MemberRepo       *organizations.MemberRepository
-	ProjectRepo      *projects.Repository
-	JWTSettings      *jwt.JWTSettings
+	PG            *postgres.Postgres
+	Identities    *identities.Service
+	Sessions      *sessions.Service
+	Organizations *organizations.Service
+	Members       *organizations.MemberService
+	Projects      *projects.Service
+	JWTSettings   *jwt.JWTSettings
 )
 
 func Initialize(ctx context.Context) error {
-	var err error
 	pg, err := postgres.Init(ctx, PostgresDSN)
 	if err != nil {
 		log.Fatalf("failed to initialize postgres: %v", err)
@@ -30,11 +29,11 @@ func Initialize(ctx context.Context) error {
 	}
 
 	PG = pg
-	IdentityRepo = identities.NewRepository(PG)
-	SessionRepo = sessions.NewRepository(PG)
-	OrganizationRepo = organizations.NewRepository(PG)
-	MemberRepo = organizations.NewMemberRepository(PG)
-	ProjectRepo = projects.NewRepository(PG)
+	Identities = identities.NewService(PG)
+	Sessions = sessions.NewService(PG)
+	Organizations = organizations.NewService(PG)
+	Members = organizations.NewMemberService(PG)
+	Projects = projects.NewService(PG)
 
 	JWTSettings = jwt.NewJWTSettings(
 		"",

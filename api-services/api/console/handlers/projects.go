@@ -12,8 +12,8 @@ import (
 )
 
 func ListOrganizationProjectsHandler(w http.ResponseWriter, r *http.Request) {
-	user, ok := authmiddlewares.UserFromContext(r.Context())
-	if !ok {
+	user, ok := request.Get(r, "user").(*authmiddlewares.AuthUser)
+	if !ok || user == nil {
 		log.Printf("console organization projects list failed: missing authenticated user")
 		response.Error(w, http.StatusUnauthorized, "Unauthorized")
 		return
@@ -25,9 +25,8 @@ func ListOrganizationProjectsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	projectList, err := projects.ListByOrganizationID(
+	projectList, err := config.Projects.ListByOrganizationID(
 		r.Context(),
-		config.ProjectRepo,
 		organizationID,
 		user.IdentityID,
 	)
@@ -53,8 +52,8 @@ func ListOrganizationProjectsHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func CreateOrganizationProjectHandler(w http.ResponseWriter, r *http.Request) {
-	user, ok := authmiddlewares.UserFromContext(r.Context())
-	if !ok {
+	user, ok := request.Get(r, "user").(*authmiddlewares.AuthUser)
+	if !ok || user == nil {
 		log.Printf("console project create failed: missing authenticated user")
 		response.Error(w, http.StatusUnauthorized, "Unauthorized")
 		return
@@ -68,9 +67,8 @@ func CreateOrganizationProjectHandler(w http.ResponseWriter, r *http.Request) {
 
 	req := request.Get(r, "payload").(*projects.CreateInput)
 
-	project, err := projects.Create(
+	project, err := config.Projects.Create(
 		r.Context(),
-		config.ProjectRepo,
 		organizationID,
 		user.IdentityID,
 		*req,
@@ -106,8 +104,8 @@ func CreateOrganizationProjectHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func GetOrganizationProjectHandler(w http.ResponseWriter, r *http.Request) {
-	user, ok := authmiddlewares.UserFromContext(r.Context())
-	if !ok {
+	user, ok := request.Get(r, "user").(*authmiddlewares.AuthUser)
+	if !ok || user == nil {
 		log.Printf("console project get failed: missing authenticated user")
 		response.Error(w, http.StatusUnauthorized, "Unauthorized")
 		return
@@ -121,9 +119,8 @@ func GetOrganizationProjectHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	project, err := projects.Get(
+	project, err := config.Projects.Get(
 		r.Context(),
-		config.ProjectRepo,
 		organizationID,
 		projectID,
 		user.IdentityID,
@@ -149,8 +146,8 @@ func GetOrganizationProjectHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func UpdateOrganizationProjectHandler(w http.ResponseWriter, r *http.Request) {
-	user, ok := authmiddlewares.UserFromContext(r.Context())
-	if !ok {
+	user, ok := request.Get(r, "user").(*authmiddlewares.AuthUser)
+	if !ok || user == nil {
 		log.Printf("console project update failed: missing authenticated user")
 		response.Error(w, http.StatusUnauthorized, "Unauthorized")
 		return
@@ -166,9 +163,8 @@ func UpdateOrganizationProjectHandler(w http.ResponseWriter, r *http.Request) {
 
 	req := request.Get(r, "payload").(*projects.UpdateInput)
 
-	project, err := projects.Update(
+	project, err := config.Projects.Update(
 		r.Context(),
-		config.ProjectRepo,
 		organizationID,
 		projectID,
 		user.IdentityID,
@@ -206,8 +202,8 @@ func UpdateOrganizationProjectHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func DeleteOrganizationProjectHandler(w http.ResponseWriter, r *http.Request) {
-	user, ok := authmiddlewares.UserFromContext(r.Context())
-	if !ok {
+	user, ok := request.Get(r, "user").(*authmiddlewares.AuthUser)
+	if !ok || user == nil {
 		log.Printf("console project delete failed: missing authenticated user")
 		response.Error(w, http.StatusUnauthorized, "Unauthorized")
 		return
@@ -221,9 +217,8 @@ func DeleteOrganizationProjectHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := projects.Delete(
+	if err := config.Projects.Delete(
 		r.Context(),
-		config.ProjectRepo,
 		organizationID,
 		projectID,
 		user.IdentityID,

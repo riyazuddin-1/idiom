@@ -6,7 +6,16 @@ import (
 	"strings"
 
 	"idiom-api-services/packages/crypto"
+	"idiom-api-services/packages/database/postgres"
 )
+
+type Service struct {
+	repo *Repository
+}
+
+func NewService(db *postgres.Postgres) *Service {
+	return &Service{repo: NewRepository(db)}
+}
 
 var (
 	ErrNameRequired  = errors.New("org_name_required")
@@ -24,13 +33,12 @@ type UpdateInput struct {
 	Slug string `json:"slug"`
 }
 
-func ListByIdentityID(ctx context.Context, repo *Repository, identityID string) ([]Organization, error) {
-	return repo.ListByIdentityID(ctx, identityID)
+func (s *Service) ListByIdentityID(ctx context.Context, identityID string) ([]Organization, error) {
+	return s.repo.ListByIdentityID(ctx, identityID)
 }
 
-func Create(
+func (s *Service) Create(
 	ctx context.Context,
-	repo *Repository,
 	identityID string,
 	input CreateInput,
 ) (*Organization, error) {
@@ -51,16 +59,15 @@ func Create(
 		Status: "active",
 	}
 
-	if err := repo.Create(ctx, organization, identityID); err != nil {
+	if err := s.repo.Create(ctx, organization, identityID); err != nil {
 		return nil, err
 	}
 
 	return organization, nil
 }
 
-func Update(
+func (s *Service) Update(
 	ctx context.Context,
-	repo *Repository,
 	identityID string,
 	organizationID string,
 	input UpdateInput,
@@ -76,7 +83,7 @@ func Update(
 		slug = buildSlug(name)
 	}
 
-	organization, err := repo.Update(
+	organization, err := s.repo.Update(
 		ctx,
 		organizationID,
 		identityID,
@@ -90,9 +97,8 @@ func Update(
 	return organization, nil
 }
 
-func UpdateStatus(
+func (s *Service) UpdateStatus(
 	ctx context.Context,
-	repo *Repository,
 	identityID string,
 	organizationID string,
 	status string,
@@ -103,7 +109,7 @@ func UpdateStatus(
 		return nil, ErrInvalidStatus
 	}
 
-	organization, err := repo.UpdateStatus(
+	organization, err := s.repo.UpdateStatus(
 		ctx,
 		organizationID,
 		identityID,
@@ -116,13 +122,12 @@ func UpdateStatus(
 	return organization, nil
 }
 
-func Delete(
+func (s *Service) Delete(
 	ctx context.Context,
-	repo *Repository,
 	identityID string,
 	organizationID string,
 ) error {
-	return repo.Delete(ctx, organizationID, identityID)
+	return s.repo.Delete(ctx, organizationID, identityID)
 }
 
 func buildSlug(name string) string {

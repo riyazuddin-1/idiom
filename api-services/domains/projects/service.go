@@ -4,23 +4,32 @@ import (
 	"context"
 	"errors"
 	"idiom-api-services/packages/crypto"
+	"idiom-api-services/packages/database/postgres"
 	"strings"
 )
 
-func IsActive(ctx context.Context, repo *Repository, projectID string) (bool, error) {
+type Service struct {
+	repo *Repository
+}
+
+func NewService(db *postgres.Postgres) *Service {
+	return &Service{repo: NewRepository(db)}
+}
+
+func (s *Service) IsActive(ctx context.Context, projectID string) (bool, error) {
 	if projectID == "" {
 		return false, nil
 	}
 
-	return repo.ActiveExists(ctx, projectID)
+	return s.repo.ActiveExists(ctx, projectID)
 }
 
-func ResolveActive(ctx context.Context, repo *Repository, identifier string) (*Project, bool, error) {
+func (s *Service) ResolveActive(ctx context.Context, identifier string) (*Project, bool, error) {
 	if identifier == "" {
 		return nil, false, nil
 	}
 
-	project, err := repo.GetActiveByIdentifier(ctx, identifier)
+	project, err := s.repo.GetActiveByIdentifier(ctx, identifier)
 	if err != nil {
 		return nil, false, err
 	}
@@ -52,23 +61,21 @@ type UpdateInput struct {
 	AllowedOrigins []string      `json:"allowed_origins"`
 }
 
-func ListByOrganizationID(
+func (s *Service) ListByOrganizationID(
 	ctx context.Context,
-	repo *Repository,
 	organizationID string,
 	identityID string,
 ) ([]Project, error) {
-	return repo.ListByOrganizationID(ctx, organizationID, identityID)
+	return s.repo.ListByOrganizationID(ctx, organizationID, identityID)
 }
 
-func Get(
+func (s *Service) Get(
 	ctx context.Context,
-	repo *Repository,
 	organizationID string,
 	projectID string,
 	identityID string,
 ) (*Project, error) {
-	project, err := repo.GetByID(
+	project, err := s.repo.GetByID(
 		ctx,
 		organizationID,
 		projectID,
@@ -85,9 +92,8 @@ func Get(
 	return project, nil
 }
 
-func Create(
+func (s *Service) Create(
 	ctx context.Context,
-	repo *Repository,
 	organizationID string,
 	identityID string,
 	input CreateInput,
@@ -114,16 +120,15 @@ func Create(
 		AllowedOrigins: nonNilStrings(input.AllowedOrigins),
 	}
 
-	if err := repo.Create(ctx, project, identityID); err != nil {
+	if err := s.repo.Create(ctx, project, identityID); err != nil {
 		return nil, err
 	}
 
 	return project, nil
 }
 
-func Update(
+func (s *Service) Update(
 	ctx context.Context,
-	repo *Repository,
 	organizationID string,
 	projectID string,
 	identityID string,
@@ -139,7 +144,7 @@ func Update(
 		slug = buildSlug(name)
 	}
 
-	project, err := repo.Update(
+	project, err := s.repo.Update(
 		ctx,
 		organizationID,
 		projectID,
@@ -162,9 +167,8 @@ func Update(
 	return project, nil
 }
 
-func UpdateStatus(
+func (s *Service) UpdateStatus(
 	ctx context.Context,
-	repo *Repository,
 	organizationID string,
 	projectID string,
 	identityID string,
@@ -176,7 +180,7 @@ func UpdateStatus(
 		return nil, ErrInvalidProjectStatus
 	}
 
-	project, err := repo.UpdateStatus(
+	project, err := s.repo.UpdateStatus(
 		ctx,
 		organizationID,
 		projectID,
@@ -194,14 +198,13 @@ func UpdateStatus(
 	return project, nil
 }
 
-func Delete(
+func (s *Service) Delete(
 	ctx context.Context,
-	repo *Repository,
 	organizationID string,
 	projectID string,
 	identityID string,
 ) error {
-	return repo.Delete(
+	return s.repo.Delete(
 		ctx,
 		organizationID,
 		projectID,

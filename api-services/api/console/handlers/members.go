@@ -13,8 +13,8 @@ import (
 )
 
 func ListOrganizationMembersHandler(w http.ResponseWriter, r *http.Request) {
-	user, ok := authmiddlewares.UserFromContext(r.Context())
-	if !ok {
+	user, ok := request.Get(r, "user").(*authmiddlewares.AuthUser)
+	if !ok || user == nil {
 		log.Printf("console organization members list failed: missing authenticated user")
 		response.Error(w, http.StatusUnauthorized, "Unauthorized")
 		return
@@ -26,9 +26,8 @@ func ListOrganizationMembersHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	members, err := organizations.ListMembersByOrganizationID(
+	members, err := config.Members.ListByOrganizationID(
 		r.Context(),
-		config.MemberRepo,
 		organizationID,
 	)
 	if err != nil {
@@ -53,8 +52,8 @@ func ListOrganizationMembersHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func UpdateOrganizationMemberStatusHandler(w http.ResponseWriter, r *http.Request) {
-	user, ok := authmiddlewares.UserFromContext(r.Context())
-	if !ok {
+	user, ok := request.Get(r, "user").(*authmiddlewares.AuthUser)
+	if !ok || user == nil {
 		log.Printf("console organization member status update failed: missing authenticated user")
 		response.Error(w, http.StatusUnauthorized, "Unauthorized")
 		return
@@ -70,9 +69,8 @@ func UpdateOrganizationMemberStatusHandler(w http.ResponseWriter, r *http.Reques
 
 	req := request.Get(r, "payload").(*middlewares.StatusPayload)
 
-	member, err := organizations.UpdateMemberStatus(
+	member, err := config.Members.UpdateStatus(
 		r.Context(),
-		config.MemberRepo,
 		organizationID,
 		identityID,
 		req.Status,
@@ -110,8 +108,8 @@ func UpdateOrganizationMemberStatusHandler(w http.ResponseWriter, r *http.Reques
 }
 
 func DeleteOrganizationMemberHandler(w http.ResponseWriter, r *http.Request) {
-	user, ok := authmiddlewares.UserFromContext(r.Context())
-	if !ok {
+	user, ok := request.Get(r, "user").(*authmiddlewares.AuthUser)
+	if !ok || user == nil {
 		log.Printf("console organization member delete failed: missing authenticated user")
 		response.Error(w, http.StatusUnauthorized, "Unauthorized")
 		return
@@ -125,9 +123,8 @@ func DeleteOrganizationMemberHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := organizations.DeleteMember(
+	if err := config.Members.Delete(
 		r.Context(),
-		config.MemberRepo,
 		organizationID,
 		identityID,
 	); err != nil {

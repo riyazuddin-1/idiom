@@ -3,8 +3,17 @@ package identities
 import (
 	"context"
 	"idiom-api-services/packages/crypto"
+	"idiom-api-services/packages/database/postgres"
 	"strings"
 )
+
+type Service struct {
+	repo *Repository
+}
+
+func NewService(db *postgres.Postgres) *Service {
+	return &Service{repo: NewRepository(db)}
+}
 
 type RegisterInput struct {
 	ProjectID   string
@@ -16,8 +25,8 @@ type RegisterInput struct {
 	AvatarURL   string
 }
 
-func Login(ctx context.Context, repo *Repository, projectID, email, password string) (*Identity, bool, error) {
-	identity, err := repo.GetIdentityByEmail(ctx, projectID, email)
+func (s *Service) Login(ctx context.Context, projectID, email, password string) (*Identity, bool, error) {
+	identity, err := s.repo.GetIdentityByEmail(ctx, projectID, email)
 	if err != nil {
 		return nil, false, err
 	}
@@ -37,20 +46,20 @@ func Login(ctx context.Context, repo *Repository, projectID, email, password str
 	return identity, true, nil
 }
 
-func VerifyEmail(ctx context.Context, repo *Repository, projectID, email string) error {
-	return repo.VerifyIdentityEmail(ctx, projectID, strings.ToLower(email))
+func (s *Service) VerifyEmail(ctx context.Context, projectID, email string) error {
+	return s.repo.VerifyIdentityEmail(ctx, projectID, strings.ToLower(email))
 }
 
-func UpdatePassword(ctx context.Context, repo *Repository, projectID, email, password string) error {
+func (s *Service) UpdatePassword(ctx context.Context, projectID, email, password string) error {
 	hashedPassword, err := crypto.HashPassword(password)
 	if err != nil {
 		return err
 	}
 
-	return repo.UpdatePassword(ctx, projectID, strings.ToLower(email), hashedPassword)
+	return s.repo.UpdatePassword(ctx, projectID, strings.ToLower(email), hashedPassword)
 }
 
-func Register(ctx context.Context, repo *Repository, input RegisterInput) (*Identity, error) {
+func (s *Service) Register(ctx context.Context, input RegisterInput) (*Identity, error) {
 	hashedPassword, err := crypto.HashPassword(input.Password)
 
 	if err != nil {
@@ -74,7 +83,7 @@ func Register(ctx context.Context, repo *Repository, input RegisterInput) (*Iden
 		PasswordHash:  &hashedPassword,
 	}
 
-	err = repo.CreateIdentity(ctx, identity)
+	err = s.repo.CreateIdentity(ctx, identity)
 	if err != nil {
 		return nil, err
 	}

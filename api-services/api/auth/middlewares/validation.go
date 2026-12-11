@@ -1,8 +1,9 @@
 package middlewares
 
 import (
-	"encoding/json"
 	"errors"
+	"idiom-api-services/packages/middleware"
+	"idiom-api-services/packages/request"
 	response "idiom-api-services/packages/response"
 	"net/http"
 	"net/mail"
@@ -39,148 +40,177 @@ type TokenRequest struct {
 	APIKey    string `json:"api_key"`
 }
 
-func ValidateLoginRequest(w http.ResponseWriter, r *http.Request) (*LoginRequest, error) {
-	var req LoginRequest
+func ValidateLoginRequest() middleware.Middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var req LoginRequest
 
-	if strings.Contains(r.Header.Get("Content-Type"), "application/json") {
-		err := json.NewDecoder(r.Body).Decode(&req)
-		if err != nil {
-			response.Error(w, http.StatusBadRequest, "Invalid request payload")
-			return nil, err
-		}
-	} else {
-		if err := r.ParseForm(); err != nil {
-			response.Error(w, http.StatusBadRequest, "Invalid request payload")
-			return nil, err
-		}
-		req.Email = r.FormValue("email")
-		req.Password = r.FormValue("password")
+			if strings.Contains(r.Header.Get("Content-Type"), "application/json") {
+				res := request.Body[LoginRequest](r)
+				if res.Err != nil {
+					response.Error(w, http.StatusBadRequest, "Invalid request payload")
+					return
+				}
+				req = res.Data
+			} else {
+				if err := r.ParseForm(); err != nil {
+					response.Error(w, http.StatusBadRequest, "Invalid request payload")
+					return
+				}
+				req.Email = r.FormValue("email")
+				req.Password = r.FormValue("password")
+			}
+
+			if req.Email == "" || req.Password == "" {
+				response.Error(w, http.StatusBadRequest, "Email and password are required")
+				return
+			}
+
+			email, err := normalizeEmail(req.Email)
+			if err != nil {
+				response.Error(w, http.StatusBadRequest, "Invalid email address")
+				return
+			}
+			req.Email = email
+
+			r = request.Set(r, "payload", &req)
+			next.ServeHTTP(w, r)
+		})
 	}
-
-	if req.Email == "" || req.Password == "" {
-		response.Error(w, http.StatusBadRequest, "Email and password are required")
-		return nil, errors.New("missing email or password")
-	}
-
-	email, err := normalizeEmail(req.Email)
-	if err != nil {
-		response.Error(w, http.StatusBadRequest, "Invalid email address")
-		return nil, err
-	}
-	req.Email = email
-
-	return &req, nil
 }
 
-func ValidateRegisterRequest(w http.ResponseWriter, r *http.Request) (*RegisterRequest, error) {
-	var req RegisterRequest
+func ValidateRegisterRequest() middleware.Middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var req RegisterRequest
 
-	if strings.Contains(r.Header.Get("Content-Type"), "application/json") {
-		err := json.NewDecoder(r.Body).Decode(&req)
-		if err != nil {
-			response.Error(w, http.StatusBadRequest, "Invalid request payload")
-			return nil, err
-		}
-	} else {
-		if err := r.ParseForm(); err != nil {
-			response.Error(w, http.StatusBadRequest, "Invalid request payload")
-			return nil, err
-		}
-		req.Email = r.FormValue("email")
-		req.Password = r.FormValue("password")
-		req.FirstName = r.FormValue("first_name")
-		req.LastName = r.FormValue("last_name")
-		req.DisplayName = r.FormValue("display_name")
-		req.AvatarURL = r.FormValue("avatar_url")
+			if strings.Contains(r.Header.Get("Content-Type"), "application/json") {
+				res := request.Body[RegisterRequest](r)
+				if res.Err != nil {
+					response.Error(w, http.StatusBadRequest, "Invalid request payload")
+					return
+				}
+				req = res.Data
+			} else {
+				if err := r.ParseForm(); err != nil {
+					response.Error(w, http.StatusBadRequest, "Invalid request payload")
+					return
+				}
+				req.Email = r.FormValue("email")
+				req.Password = r.FormValue("password")
+				req.FirstName = r.FormValue("first_name")
+				req.LastName = r.FormValue("last_name")
+				req.DisplayName = r.FormValue("display_name")
+				req.AvatarURL = r.FormValue("avatar_url")
+			}
+
+			if req.Email == "" || req.Password == "" {
+				response.Error(w, http.StatusBadRequest, "Email and password are required")
+				return
+			}
+
+			email, err := normalizeEmail(req.Email)
+			if err != nil {
+				response.Error(w, http.StatusBadRequest, "Invalid email address")
+				return
+			}
+			req.Email = email
+
+			r = request.Set(r, "payload", &req)
+			next.ServeHTTP(w, r)
+		})
 	}
-
-	if req.Email == "" || req.Password == "" {
-		response.Error(w, http.StatusBadRequest, "Email and password are required")
-		return nil, errors.New("missing email or password")
-	}
-
-	email, err := normalizeEmail(req.Email)
-	if err != nil {
-		response.Error(w, http.StatusBadRequest, "Invalid email address")
-		return nil, err
-	}
-	req.Email = email
-
-	return &req, nil
 }
 
-func ValidatePasswordResetEmailRequest(w http.ResponseWriter, r *http.Request) (*PasswordResetEmailRequest, error) {
-	email, err := normalizeEmail(r.URL.Query().Get("email"))
-	if err != nil {
-		response.Error(w, http.StatusBadRequest, "Invalid email address")
-		return nil, err
-	}
+func ValidatePasswordResetEmailRequest() middleware.Middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			email, err := normalizeEmail(request.Query(r, "email"))
+			if err != nil {
+				response.Error(w, http.StatusBadRequest, "Invalid email address")
+				return
+			}
 
-	return &PasswordResetEmailRequest{
-		Email: email,
-	}, nil
+			r = request.Set(r, "payload", &PasswordResetEmailRequest{
+				Email: email,
+			})
+			next.ServeHTTP(w, r)
+		})
+	}
 }
 
-func ValidatePasswordResetRequest(w http.ResponseWriter, r *http.Request) (*PasswordResetRequest, error) {
-	var req PasswordResetRequest
+func ValidatePasswordResetRequest() middleware.Middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var req PasswordResetRequest
 
-	if strings.Contains(r.Header.Get("Content-Type"), "application/json") {
-		err := json.NewDecoder(r.Body).Decode(&req)
-		if err != nil {
-			response.Error(w, http.StatusBadRequest, "Invalid request payload")
-			return nil, err
-		}
-	} else {
-		if err := r.ParseForm(); err != nil {
-			response.Error(w, http.StatusBadRequest, "Invalid request payload")
-			return nil, err
-		}
-		req.Scope = r.FormValue("scope")
-		req.Password = r.FormValue("password")
-		req.ConfirmPassword = r.FormValue("confirm_password")
+			if strings.Contains(r.Header.Get("Content-Type"), "application/json") {
+				res := request.Body[PasswordResetRequest](r)
+				if res.Err != nil {
+					response.Error(w, http.StatusBadRequest, "Invalid request payload")
+					return
+				}
+				req = res.Data
+			} else {
+				if err := r.ParseForm(); err != nil {
+					response.Error(w, http.StatusBadRequest, "Invalid request payload")
+					return
+				}
+				req.Scope = r.FormValue("scope")
+				req.Password = r.FormValue("password")
+				req.ConfirmPassword = r.FormValue("confirm_password")
+			}
+
+			if req.Scope == "" || req.Password == "" || req.ConfirmPassword == "" {
+				response.Error(w, http.StatusBadRequest, "Scope, password, and confirm password are required")
+				return
+			}
+
+			if req.Password != req.ConfirmPassword {
+				response.Error(w, http.StatusBadRequest, "Passwords do not match")
+				return
+			}
+
+			r = request.Set(r, "payload", &req)
+			next.ServeHTTP(w, r)
+		})
 	}
-
-	if req.Scope == "" || req.Password == "" || req.ConfirmPassword == "" {
-		response.Error(w, http.StatusBadRequest, "Scope, password, and confirm password are required")
-		return nil, errors.New("missing password reset fields")
-	}
-
-	if req.Password != req.ConfirmPassword {
-		response.Error(w, http.StatusBadRequest, "Passwords do not match")
-		return nil, errors.New("passwords do not match")
-	}
-
-	return &req, nil
 }
 
-func ValidateTokenRequest(w http.ResponseWriter, r *http.Request) (*TokenRequest, error) {
-	var req TokenRequest
+func ValidateTokenRequest() middleware.Middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var req TokenRequest
 
-	if strings.Contains(r.Header.Get("Content-Type"), "application/json") {
-		err := json.NewDecoder(r.Body).Decode(&req)
-		if err != nil {
-			response.Error(w, http.StatusBadRequest, "Invalid request payload")
-			return nil, err
-		}
-	} else {
-		if err := r.ParseForm(); err != nil {
-			response.Error(w, http.StatusBadRequest, "Invalid request payload")
-			return nil, err
-		}
-		req.Code = r.FormValue("code")
-		req.APIKey = r.FormValue("api_key")
+			if strings.Contains(r.Header.Get("Content-Type"), "application/json") {
+				res := request.Body[TokenRequest](r)
+				if res.Err != nil {
+					response.Error(w, http.StatusBadRequest, "Invalid request payload")
+					return
+				}
+				req = res.Data
+			} else {
+				if err := r.ParseForm(); err != nil {
+					response.Error(w, http.StatusBadRequest, "Invalid request payload")
+					return
+				}
+				req.Code = r.FormValue("code")
+				req.APIKey = r.FormValue("api_key")
+			}
+
+			req.Code = strings.TrimSpace(req.Code)
+			req.ProjectID = strings.TrimSpace(r.Header.Get("X-Project-ID"))
+			req.APIKey = strings.TrimSpace(req.APIKey)
+
+			if req.Code == "" || req.ProjectID == "" {
+				response.Error(w, http.StatusBadRequest, "Code and project_id are required")
+				return
+			}
+
+			r = request.Set(r, "payload", &req)
+			next.ServeHTTP(w, r)
+		})
 	}
-
-	req.Code = strings.TrimSpace(req.Code)
-	req.ProjectID = strings.TrimSpace(r.Header.Get("X-Project-ID"))
-	req.APIKey = strings.TrimSpace(req.APIKey)
-
-	if req.Code == "" || req.ProjectID == "" {
-		response.Error(w, http.StatusBadRequest, "Code and project_id are required")
-		return nil, errors.New("missing token exchange fields")
-	}
-
-	return &req, nil
 }
 
 func normalizeEmail(email string) (string, error) {
@@ -192,7 +222,7 @@ func normalizeEmail(email string) (string, error) {
 	}
 
 	if address.Name != "" || address.Address != normalized {
-		return "", errors.New("email must be a plain email address")
+		return "", errors.New("invalid_email")
 	}
 
 	return normalized, nil

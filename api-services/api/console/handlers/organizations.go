@@ -13,8 +13,8 @@ import (
 )
 
 func CreateOrganizationHandler(w http.ResponseWriter, r *http.Request) {
-	user, ok := authmiddlewares.UserFromContext(r.Context())
-	if !ok {
+	user, ok := request.Get(r, "user").(*authmiddlewares.AuthUser)
+	if !ok || user == nil {
 		log.Printf("console organization create failed: missing authenticated user")
 		response.Error(w, http.StatusUnauthorized, "Unauthorized")
 		return
@@ -22,9 +22,8 @@ func CreateOrganizationHandler(w http.ResponseWriter, r *http.Request) {
 
 	req := request.Get(r, "payload").(*organizations.CreateInput)
 
-	organization, err := organizations.Create(
+	organization, err := config.Organizations.Create(
 		r.Context(),
-		config.OrganizationRepo,
 		user.IdentityID,
 		*req,
 	)
@@ -54,8 +53,8 @@ func CreateOrganizationHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func UpdateOrganizationHandler(w http.ResponseWriter, r *http.Request) {
-	user, ok := authmiddlewares.UserFromContext(r.Context())
-	if !ok {
+	user, ok := request.Get(r, "user").(*authmiddlewares.AuthUser)
+	if !ok || user == nil {
 		log.Printf("console organization update failed: missing authenticated user")
 		response.Error(w, http.StatusUnauthorized, "Unauthorized")
 		return
@@ -69,9 +68,8 @@ func UpdateOrganizationHandler(w http.ResponseWriter, r *http.Request) {
 
 	req := request.Get(r, "payload").(*organizations.UpdateInput)
 
-	organization, err := organizations.Update(
+	organization, err := config.Organizations.Update(
 		r.Context(),
-		config.OrganizationRepo,
 		user.IdentityID,
 		organizationID,
 		*req,
@@ -98,8 +96,8 @@ func UpdateOrganizationHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func UpdateOrganizationStatusHandler(w http.ResponseWriter, r *http.Request) {
-	user, ok := authmiddlewares.UserFromContext(r.Context())
-	if !ok {
+	user, ok := request.Get(r, "user").(*authmiddlewares.AuthUser)
+	if !ok || user == nil {
 		log.Printf("console organization status update failed: missing authenticated user")
 		response.Error(w, http.StatusUnauthorized, "Unauthorized")
 		return
@@ -113,9 +111,8 @@ func UpdateOrganizationStatusHandler(w http.ResponseWriter, r *http.Request) {
 
 	req := request.Get(r, "payload").(*middlewares.StatusPayload)
 
-	organization, err := organizations.UpdateStatus(
+	organization, err := config.Organizations.UpdateStatus(
 		r.Context(),
-		config.OrganizationRepo,
 		user.IdentityID,
 		organizationID,
 		req.Status,
@@ -143,8 +140,8 @@ func UpdateOrganizationStatusHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func DeleteOrganizationHandler(w http.ResponseWriter, r *http.Request) {
-	user, ok := authmiddlewares.UserFromContext(r.Context())
-	if !ok {
+	user, ok := request.Get(r, "user").(*authmiddlewares.AuthUser)
+	if !ok || user == nil {
 		log.Printf("console organization delete failed: missing authenticated user")
 		response.Error(w, http.StatusUnauthorized, "Unauthorized")
 		return
@@ -156,9 +153,8 @@ func DeleteOrganizationHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := organizations.Delete(
+	if err := config.Organizations.Delete(
 		r.Context(),
-		config.OrganizationRepo,
 		user.IdentityID,
 		organizationID,
 	); err != nil {

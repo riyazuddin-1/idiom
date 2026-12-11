@@ -3,6 +3,7 @@ package organizations
 import (
 	"context"
 	"errors"
+	"idiom-api-services/packages/database/postgres"
 	"strings"
 )
 
@@ -11,17 +12,23 @@ var (
 	ErrMemberNotFound      = errors.New("member_not_found")
 )
 
-func ListMembersByOrganizationID(
-	ctx context.Context,
-	repo *MemberRepository,
-	organizationID string,
-) ([]OrgMember, error) {
-	return repo.ListByOrganizationID(ctx, organizationID)
+type MemberService struct {
+	repo *MemberRepository
 }
 
-func UpdateMemberStatus(
+func NewMemberService(db *postgres.Postgres) *MemberService {
+	return &MemberService{repo: NewMemberRepository(db)}
+}
+
+func (s *MemberService) ListByOrganizationID(
 	ctx context.Context,
-	repo *MemberRepository,
+	organizationID string,
+) ([]OrgMember, error) {
+	return s.repo.ListByOrganizationID(ctx, organizationID)
+}
+
+func (s *MemberService) UpdateStatus(
+	ctx context.Context,
 	organizationID string,
 	identityID string,
 	status string,
@@ -32,7 +39,7 @@ func UpdateMemberStatus(
 		return nil, ErrInvalidMemberStatus
 	}
 
-	member, err := repo.UpdateStatus(
+	member, err := s.repo.UpdateStatus(
 		ctx,
 		organizationID,
 		identityID,
@@ -45,11 +52,10 @@ func UpdateMemberStatus(
 	return member, nil
 }
 
-func DeleteMember(
+func (s *MemberService) Delete(
 	ctx context.Context,
-	repo *MemberRepository,
 	organizationID string,
 	identityID string,
 ) error {
-	return repo.Delete(ctx, organizationID, identityID)
+	return s.repo.Delete(ctx, organizationID, identityID)
 }

@@ -6,9 +6,9 @@ import (
 	"idiom-api-services/api/auth/middlewares"
 	"idiom-api-services/domains/identities"
 	"idiom-api-services/domains/projects"
-	"idiom-api-services/domains/sessions"
 	"idiom-api-services/packages/crypto"
 	"idiom-api-services/packages/jwt"
+	"idiom-api-services/packages/request"
 	response "idiom-api-services/packages/response"
 	"log"
 	"net/http"
@@ -24,28 +24,15 @@ type loginCodeScope struct {
 }
 
 func LoginHandler(w http.ResponseWriter, r *http.Request) {
-	routeProjectID := r.PathValue("project_id")
-	path := r.URL.Path
-	var err error
-	r, err = middlewares.VerifyProject(config.ProjectRepo, w, r)
-	if err != nil {
-		log.Printf("login project verification failed project=%q path=%q: %v", routeProjectID, path, err)
-		return
-	}
-
-	req, err := middlewares.ValidateLoginRequest(w, r)
-	if err != nil {
-		return
-	}
-
-	project, ok := middlewares.ProjectFromContext(r.Context())
-	if !ok {
+	project, ok := request.Get(r, "project").(*projects.Project)
+	if !ok || project == nil {
 		response.Error(w, http.StatusInternalServerError, "Project is not configured")
 		return
 	}
+	req := request.Get(r, "payload").(middlewares.LoginRequest)
 	projectID := project.ID
 
-	identity, ok, err := identities.Login(r.Context(), config.IdentityRepo, projectID, req.Email, req.Password)
+	identity, ok, err := config.Identities.Login(r.Context(), projectID, req.Email, req.Password)
 	if err != nil || !ok {
 		log.Printf("login failed project=%q email=%q", projectID, req.Email)
 		response.Error(w, http.StatusUnauthorized, "Invalid email or password")
@@ -57,9 +44,8 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	session, err := sessions.Create(
+	session, err := config.Sessions.Create(
 		r.Context(),
-		config.SessionRepo,
 		identity,
 		r.RemoteAddr,
 		r.UserAgent(),
@@ -98,43 +84,8 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func SessionTokenHandler(w http.ResponseWriter, r *http.Request) {
-	req, err := middlewares.ValidateTokenRequest(w, r)
-	if err != nil {
-		return
-	}
-
-	project, ok, err := projects.ResolveActive(
-		r.Context(),
-		config.ProjectRepo,
-		req.ProjectID,
-	)
-	if err != nil {
-		log.Printf(
-			"token exchange project resolution errored project=%q: %v",
-			req.ProjectID,
-			err,
-		)
-		response.Error(
-			w,
-			http.StatusInternalServerError,
-			"Failed to resolve project",
-		)
-		return
-	}
-
-	if !ok {
-		log.Printf(
-			"token exchange failed project=%q: project not found",
-			req.ProjectID,
-		)
-		response.Error(
-			w,
-			http.StatusUnauthorized,
-			"Invalid authorization code",
-		)
-		return
-	}
-
+	req := request.Get(r, "payload").(middlewares.TokenRequest)
+	project := request.Get(r, "project").(projects.Project)
 	var payload loginCodeScope
 
 	if err := crypto.DecryptJSON(
@@ -178,7 +129,7 @@ func SessionTokenHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	sessionToken, err := sessions.IssueToken(r.Context(), config.SessionRepo, payload.SessionID, payload.IdentityID, payload.ProjectID, config.VerificationSecret)
+	sessionToken, err := config.Sessions.IssueToken(r.Context(), payload.SessionID, payload.IdentityID, payload.ProjectID, config.VerificationSecret)
 	if err != nil {
 		log.Printf(
 			"token exchange issue failed project=%q session=%q identity=%q: %v",
@@ -229,7 +180,7 @@ func TokenHandler(w http.ResponseWriter, r *http.Request) {
 		sessionToken = cookie.Value
 	}
 
-	session := sessions.DecodeSession(r.Context(), config.SessionRepo, config.VerificationSecret, sessionToken)
+	session := config.Sessions.DecodeSession(r.Context(), sessionToken, config.VerificationSecret)
 
 	if session == nil {
 		response.Error(w, http.StatusUnauthorized, "Unauthorized")
@@ -248,15 +199,15 @@ func TokenHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func LogoutHandler(w http.ResponseWriter, r *http.Request) {
-	user, ok := middlewares.UserFromContext(r.Context())
+	user, ok := request.Get(r, "user").(*middlewares.AuthUser)
 
-	if !ok {
+	if !ok || user == nil {
 		log.Printf("logout failed: missing authenticated user")
 		response.Error(w, http.StatusUnauthorized, "Unauthorized")
 		return
 	}
 
-	revoked, err := sessions.Revoke(r.Context(), config.SessionRepo, user.SessionID)
+	revoked, err := config.Sessions.Revoke(r.Context(), user.SessionID)
 
 	if err != nil || !revoked {
 		log.Printf("logout failed project=%q identity=%q session=%q: %v", user.ProjectID, user.IdentityID, user.SessionID, err)
@@ -280,28 +231,15 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func RegisterHandler(w http.ResponseWriter, r *http.Request) {
-	routeProjectID := r.PathValue("project_id")
-	path := r.URL.Path
-	var err error
-	r, err = middlewares.VerifyProject(config.ProjectRepo, w, r)
-	if err != nil {
-		log.Printf("register project verification failed project=%q path=%q: %v", routeProjectID, path, err)
-		return
-	}
-
-	req, err := middlewares.ValidateRegisterRequest(w, r)
-	if err != nil {
-		return
-	}
-
-	project, ok := middlewares.ProjectFromContext(r.Context())
-	if !ok {
+	req := request.Get(r, "payload").(middlewares.RegisterRequest)
+	project, ok := request.Get(r, "project").(*projects.Project)
+	if !ok || project == nil {
 		response.Error(w, http.StatusInternalServerError, "Project is not configured")
 		return
 	}
 	projectID := project.ID
 
-	identity, err := identities.Register(r.Context(), config.IdentityRepo, identities.RegisterInput{
+	identity, err := config.Identities.Register(r.Context(), identities.RegisterInput{
 		ProjectID:   projectID,
 		Email:       req.Email,
 		Password:    req.Password,
@@ -329,7 +267,7 @@ func RegisterHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func VerifyHandler(w http.ResponseWriter, r *http.Request) {
-	scope := r.URL.Query().Get("scope")
+	scope := request.Query(r, "scope")
 	if scope == "" {
 		log.Printf("email verification failed: missing scope")
 		response.Error(w, http.StatusBadRequest, "Missing verification scope")
@@ -355,7 +293,7 @@ func VerifyHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := identities.VerifyEmail(r.Context(), config.IdentityRepo, payload.ProjectID, payload.Email); err != nil {
+	if err := config.Identities.VerifyEmail(r.Context(), payload.ProjectID, payload.Email); err != nil {
 		log.Printf("email verification failed project=%q email=%q: %v", payload.ProjectID, payload.Email, err)
 		response.Error(w, http.StatusInternalServerError, "Failed to verify email")
 		return
@@ -367,22 +305,9 @@ func VerifyHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func SendPasswordResetHandler(w http.ResponseWriter, r *http.Request) {
-	routeProjectID := r.PathValue("project_id")
-	path := r.URL.Path
-	var err error
-	r, err = middlewares.VerifyProject(config.ProjectRepo, w, r)
-	if err != nil {
-		log.Printf("password reset request project verification failed project=%q path=%q: %v", routeProjectID, path, err)
-		return
-	}
-
-	req, err := middlewares.ValidatePasswordResetEmailRequest(w, r)
-	if err != nil {
-		return
-	}
-
-	project, ok := middlewares.ProjectFromContext(r.Context())
-	if !ok {
+	req := request.Get(r, "payload").(middlewares.PasswordResetEmailRequest)
+	project, ok := request.Get(r, "project").(*projects.Project)
+	if !ok || project == nil {
 		response.Error(w, http.StatusInternalServerError, "Project is not configured")
 		return
 	}
@@ -400,20 +325,7 @@ func SendPasswordResetHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func UpdatePasswordHandler(w http.ResponseWriter, r *http.Request) {
-	routeProjectID := r.PathValue("project_id")
-	path := r.URL.Path
-	var err error
-	r, err = middlewares.VerifyProject(config.ProjectRepo, w, r)
-	if err != nil {
-		log.Printf("password update project verification failed project=%q path=%q: %v", routeProjectID, path, err)
-		return
-	}
-
-	req, err := middlewares.ValidatePasswordResetRequest(w, r)
-	if err != nil {
-		return
-	}
-
+	req := request.Get(r, "payload").(middlewares.PasswordResetRequest)
 	var payload helpers.Scope
 	if err := crypto.DecryptJSON(req.Scope, config.VerificationSecret, &payload); err != nil {
 		log.Printf("password update failed: invalid scope: %v", err)
@@ -427,8 +339,8 @@ func UpdatePasswordHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	project, ok := middlewares.ProjectFromContext(r.Context())
-	if !ok || payload.ProjectID != project.ID {
+	project, ok := request.Get(r, "project").(*projects.Project)
+	if !ok || project == nil || payload.ProjectID != project.ID {
 		projectID := ""
 		if ok {
 			projectID = project.ID
@@ -439,7 +351,7 @@ func UpdatePasswordHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	projectID := project.ID
 
-	if err := identities.UpdatePassword(r.Context(), config.IdentityRepo, projectID, payload.Email, req.Password); err != nil {
+	if err := config.Identities.UpdatePassword(r.Context(), projectID, payload.Email, req.Password); err != nil {
 		log.Printf("password update failed project=%q email=%q: %v", projectID, payload.Email, err)
 		response.Error(w, http.StatusInternalServerError, "Failed to update password")
 		return
@@ -452,14 +364,14 @@ func UpdatePasswordHandler(w http.ResponseWriter, r *http.Request) {
 
 // User
 func GetCurrentUserHandler(w http.ResponseWriter, r *http.Request) {
-	if user, ok := middlewares.UserFromContext(r.Context()); ok {
+	if user, ok := request.Get(r, "user").(*middlewares.AuthUser); ok && user != nil {
 		log.Printf("current user read requested project=%q identity=%q session=%q", user.ProjectID, user.IdentityID, user.SessionID)
 	}
 	// Implement logic to get current user information here
 }
 
 func UpdateCurrentUserHandler(w http.ResponseWriter, r *http.Request) {
-	if user, ok := middlewares.UserFromContext(r.Context()); ok {
+	if user, ok := request.Get(r, "user").(*middlewares.AuthUser); ok && user != nil {
 		log.Printf("current user update requested project=%q identity=%q session=%q", user.ProjectID, user.IdentityID, user.SessionID)
 	}
 	// Implement logic to update current user information here

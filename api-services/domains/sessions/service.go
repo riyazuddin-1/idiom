@@ -4,8 +4,17 @@ import (
 	"context"
 	"idiom-api-services/domains/identities"
 	"idiom-api-services/packages/crypto"
+	"idiom-api-services/packages/database/postgres"
 	"time"
 )
+
+type Service struct {
+	repo *Repository
+}
+
+func NewService(db *postgres.Postgres) *Service {
+	return &Service{repo: NewRepository(db)}
+}
 
 const (
 	refreshTokenLength = 32
@@ -25,7 +34,7 @@ type SessionToken struct {
 	ProjectID  string
 }
 
-func Create(ctx context.Context, repo *Repository, identity *identities.Identity, ip string, userAgent string) (*Session, error) {
+func (s *Service) Create(ctx context.Context, identity *identities.Identity, ip string, userAgent string) (*Session, error) {
 	sessionID := crypto.GenerateID("sid_")
 
 	now := time.Now().UTC()
@@ -37,14 +46,14 @@ func Create(ctx context.Context, repo *Repository, identity *identities.Identity
 		ExpiresAt:  now.Add(30 * 24 * time.Hour),
 	}
 
-	if err := repo.Create(ctx, session); err != nil {
+	if err := s.repo.Create(ctx, session); err != nil {
 		return nil, err
 	}
 
 	return session, nil
 }
 
-func IssueToken(ctx context.Context, repo *Repository, sessionID, identityID, projectID, verificationSecret string) (string, error) {
+func (s *Service) IssueToken(ctx context.Context, sessionID, identityID, projectID, verificationSecret string) (string, error) {
 	return crypto.EncryptJSON(SessionToken{
 		SessionID:  sessionID,
 		IdentityID: identityID,
@@ -52,7 +61,7 @@ func IssueToken(ctx context.Context, repo *Repository, sessionID, identityID, pr
 	}, verificationSecret)
 }
 
-func DecodeSession(ctx context.Context, repo *Repository, token, verificationSecret string) *SessionToken {
+func (s *Service) DecodeSession(ctx context.Context, token, verificationSecret string) *SessionToken {
 	var session SessionToken
 	err := crypto.DecryptJSON(token, verificationSecret, &session)
 
@@ -60,20 +69,23 @@ func DecodeSession(ctx context.Context, repo *Repository, token, verificationSec
 		return nil
 	}
 
-	sessionData, err := repo.GetBySessionID(ctx, session.SessionID)
+	sessionData, err := s.repo.GetBySessionID(ctx, session.SessionID)
+	if err != nil || sessionData == nil {
+		return nil
+	}
 
-	if session.IdentityID != sessionData.IdentityID || sessionData.ExpiresAt.After(time.Now()) {
+	if session.IdentityID != sessionData.IdentityID || sessionData.ExpiresAt.Before(time.Now()) {
 		return nil
 	}
 	return &session
 }
 
-func Revoke(ctx context.Context, repo *Repository, sessionID string) (bool, error) {
-	return repo.RevokeSession(ctx, sessionID)
+func (s *Service) Revoke(ctx context.Context, sessionID string) (bool, error) {
+	return s.repo.RevokeSession(ctx, sessionID)
 }
 
-func RevokeAll(ctx context.Context, repo *Repository, identityID string) (int64, error) {
-	return repo.RevokeAllSessions(ctx, identityID)
+func (s *Service) RevokeAll(ctx context.Context, identityID string) (int64, error) {
+	return s.repo.RevokeAllSessions(ctx, identityID)
 }
 
 func Validate(ctx context.Context, repo *Repository) {
