@@ -16,12 +16,9 @@ func Mount(mux *http.ServeMux) {
 		middlewares.VerifyProject(config.Projects),
 	)(http.HandlerFunc(handlers.LoginHandler)))
 
-	mux.Handle("POST /session/token", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		middleware.Chain(
-			middlewares.ValidateTokenRequest(),
-			middlewares.VerifyProject(config.Projects),
-		)(http.HandlerFunc(handlers.SessionTokenHandler))
-	}))
+	mux.Handle("POST /session/token", middleware.Chain(
+		middlewares.ValidateTokenRequest(),
+	)(http.HandlerFunc(handlers.SessionTokenHandler)))
 
 	mux.HandleFunc("/token", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
@@ -61,13 +58,11 @@ func Mount(mux *http.ServeMux) {
 				middlewares.ValidatePasswordResetEmailRequest(),
 				middlewares.VerifyProject(config.Projects),
 			)(http.HandlerFunc(handlers.SendPasswordResetHandler)).ServeHTTP(w, r)
-			return
 		case http.MethodPost:
 			middleware.Chain(
 				middlewares.ValidatePasswordResetRequest(),
 				middlewares.VerifyProject(config.Projects),
 			)(http.HandlerFunc(handlers.UpdatePasswordHandler)).ServeHTTP(w, r)
-			return
 		default:
 			response.Error(w, http.StatusMethodNotAllowed, "Method not allowed")
 		}
