@@ -30,12 +30,19 @@ func Mount(mux *http.ServeMux) {
 
 	mux.Handle("/organizations/{oid}", auth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
+		case http.MethodGet:
+			middleware.Chain(
+				middlewares.AuthorizeOrg("member"),
+			)(http.HandlerFunc(handlers.GetOrganizationHandler)).ServeHTTP(w, r)
 		case http.MethodPut:
 			middleware.Chain(
+				middlewares.AuthorizeOrg("admin"),
 				middlewares.ValidateUpdateOrganization(),
 			)(http.HandlerFunc(handlers.UpdateOrganizationHandler)).ServeHTTP(w, r)
 		case http.MethodDelete:
-			handlers.DeleteOrganizationHandler(w, r)
+			middleware.Chain(
+				middlewares.AuthorizeOrg("owner"),
+			)(http.HandlerFunc(handlers.DeleteOrganizationHandler)).ServeHTTP(w, r)
 		default:
 			response.Error(w, http.StatusMethodNotAllowed, "Method not allowed")
 		}
@@ -43,23 +50,29 @@ func Mount(mux *http.ServeMux) {
 
 	mux.Handle("PUT /organizations/{oid}/status", auth(
 		middleware.Chain(
+			middlewares.AuthorizeOrg("owner"),
 			middlewares.ValidateStatus(),
 		)(http.HandlerFunc(handlers.UpdateOrganizationStatusHandler)),
 	))
 
 	// Organization member routes
 	mux.Handle("GET /organizations/{oid}/members", auth(
-		http.HandlerFunc(handlers.ListOrganizationMembersHandler),
+		middleware.Chain(
+			middlewares.AuthorizeOrg("admin"),
+		)(http.HandlerFunc(handlers.ListOrganizationMembersHandler)),
 	))
 
 	mux.Handle("PUT /organizations/{oid}/members/{uid}/status", auth(
 		middleware.Chain(
+			middlewares.AuthorizeOrg("admin"),
 			middlewares.ValidateStatus(),
 		)(http.HandlerFunc(handlers.UpdateOrganizationMemberStatusHandler)),
 	))
 
 	mux.Handle("DELETE /organizations/{oid}/members/{uid}", auth(
-		http.HandlerFunc(handlers.DeleteOrganizationMemberHandler),
+		middleware.Chain(
+			middlewares.AuthorizeOrg("admin"),
+		)(http.HandlerFunc(handlers.DeleteOrganizationMemberHandler)),
 	))
 
 	// Organization project routes

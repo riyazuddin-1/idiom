@@ -27,6 +27,14 @@ func (s *MemberService) ListByOrganizationID(
 	return s.repo.ListByOrganizationID(ctx, organizationID)
 }
 
+func (s *MemberService) GetMember(
+	ctx context.Context,
+	organizationID string,
+	identityID string,
+) (*OrgMember, error) {
+	return s.repo.GetMember(ctx, organizationID, identityID)
+}
+
 func (s *MemberService) UpdateStatus(
 	ctx context.Context,
 	organizationID string,

@@ -2,8 +2,11 @@ package organizations
 
 import (
 	"context"
+	"errors"
 
 	"idiom-api-services/packages/database/postgres"
+
+	"github.com/jackc/pgx/v5"
 )
 
 type Repository struct {
@@ -55,6 +58,40 @@ func (r *Repository) ListByIdentityID(ctx context.Context, identityID string) ([
 	}
 
 	return organizations, nil
+}
+
+func (r *Repository) GetByID(ctx context.Context, identityID, organizationID string) (*Organization, error) {
+	row := r.db.QueryRow(ctx, `
+		SELECT
+			o.id,
+			o.name,
+			o.slug,
+			o.status,
+			o.created_at,
+			o.updated_at
+		FROM organizations o
+		INNER JOIN org_members om ON om.organization_id = o.id
+		WHERE om.identity_id = $1
+			AND o.id = $2
+			AND om.status = 'active'
+	`, identityID, organizationID)
+
+	var organization Organization
+	if err := row.Scan(
+		&organization.ID,
+		&organization.Name,
+		&organization.Slug,
+		&organization.Status,
+		&organization.CreatedAt,
+		&organization.UpdatedAt,
+	); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+
+	return &organization, nil
 }
 
 func (r *Repository) Create(

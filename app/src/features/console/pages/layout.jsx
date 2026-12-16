@@ -68,12 +68,21 @@ export default function ConsoleLayout({ onLogin }) {
         },
       ],
     },
+    {
+      name: "Workspace",
+      links: [
+        { href: "/console/members", label: "Members" },
+        { href: "/console/settings", label: "Settings" },
+      ],
+    },
   ];
 
   const header = (
     <div className="mb-6 space-y-3">
       <div className="flex items-center justify-between">
-        <span className="font-bold text-lg text-contrast tracking-tight">Idiom</span>
+        <span className="font-bold text-lg text-contrast tracking-tight">
+          Idiom
+        </span>
       </div>
 
       <button
@@ -82,7 +91,11 @@ export default function ConsoleLayout({ onLogin }) {
         className="w-full flex items-center justify-between px-3 py-2 rounded-bravo border border-highlight bg-background hover:border-contrast transition-colors cursor-pointer"
       >
         <span className="truncate text-sm font-medium text-contrast">
-          {selectedOrg ? selectedOrg.name : loading ? "Loading..." : "Select organization"}
+          {selectedOrg
+            ? selectedOrg.name
+            : loading
+              ? "Loading..."
+              : "Select organization"}
         </span>
         <ChevronIcon size="16px" up down />
       </button>

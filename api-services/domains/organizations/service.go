@@ -37,6 +37,10 @@ func (s *Service) ListByIdentityID(ctx context.Context, identityID string) ([]Or
 	return s.repo.ListByIdentityID(ctx, identityID)
 }
 
+func (s *Service) GetByID(ctx context.Context, identityID, organizationID string) (*Organization, error) {
+	return s.repo.GetByID(ctx, identityID, organizationID)
+}
+
 func (s *Service) Create(
 	ctx context.Context,
 	identityID string,

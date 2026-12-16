@@ -61,6 +61,39 @@ func (r *MemberRepository) ListByOrganizationID(
 	return members, nil
 }
 
+func (r *MemberRepository) GetMember(
+	ctx context.Context,
+	organizationID string,
+	identityID string,
+) (*OrgMember, error) {
+	row := r.db.QueryRow(ctx, `
+		SELECT
+			organization_id,
+			identity_id,
+			role,
+			status,
+			invited_by,
+			joined_at
+		FROM org_members
+		WHERE organization_id = $1
+			AND identity_id = $2
+	`, organizationID, identityID)
+
+	var member OrgMember
+	if err := row.Scan(
+		&member.OrganizationID,
+		&member.IdentityID,
+		&member.Role,
+		&member.Status,
+		&member.InvitedBy,
+		&member.JoinedAt,
+	); err != nil {
+		return nil, ErrMemberNotFound
+	}
+
+	return &member, nil
+}
+
 func (r *MemberRepository) UpdateStatus(
 	ctx context.Context,
 	organizationID string,

@@ -177,3 +177,30 @@ func DeleteOrganizationHandler(w http.ResponseWriter, r *http.Request) {
 
 	response.NoContent(w)
 }
+
+func GetOrganizationHandler(w http.ResponseWriter, r *http.Request) {
+	user, ok := request.Get(r, "user").(*authmiddlewares.AuthUser)
+	if !ok || user == nil {
+		response.Error(w, http.StatusUnauthorized, "Unauthorized")
+		return
+	}
+
+	organizationID := r.PathValue("oid")
+	if organizationID == "" {
+		response.Error(w, http.StatusBadRequest, "Organization ID is required")
+		return
+	}
+
+	organization, err := config.Organizations.GetByID(r.Context(), user.IdentityID, organizationID)
+	if err != nil {
+		if errors.Is(err, organizations.ErrNotFound) {
+			response.Error(w, http.StatusNotFound, "Organization not found")
+			return
+		}
+		log.Printf("console organization get failed identity=%q organization=%q: %v", user.IdentityID, organizationID, err)
+		response.Error(w, http.StatusInternalServerError, "Failed to retrieve organization")
+		return
+	}
+
+	response.OK(w, "Organization retrieved", organization)
+}
