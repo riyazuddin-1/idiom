@@ -1,8 +1,20 @@
 package identities
 
 import (
+	"errors"
 	"time"
 )
+
+var (
+	ErrIdentityNotFound = errors.New("identity_not_found")
+	ErrInvalidProfile   = errors.New("invalid_profile")
+)
+
+type UpdateProfileInput struct {
+	FirstName   string `json:"first_name"`
+	LastName    string `json:"last_name"`
+	DisplayName string `json:"display_name"`
+}
 
 type Identity struct {
 	ID             string    `json:"id"`

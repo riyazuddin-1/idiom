@@ -227,3 +227,34 @@ func normalizeEmail(email string) (string, error) {
 
 	return normalized, nil
 }
+
+type UpdateProfileRequest struct {
+	FirstName   string `json:"first_name"`
+	LastName    string `json:"last_name"`
+	DisplayName string `json:"display_name"`
+}
+
+func ValidateUpdateProfile() middleware.Middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			res := request.Body[UpdateProfileRequest](r)
+			if res.Err != nil {
+				response.Error(w, http.StatusBadRequest, "Invalid request payload")
+				return
+			}
+
+			req := res.Data
+			req.FirstName = strings.TrimSpace(req.FirstName)
+			req.LastName = strings.TrimSpace(req.LastName)
+			req.DisplayName = strings.TrimSpace(req.DisplayName)
+
+			if req.FirstName == "" && req.LastName == "" && req.DisplayName == "" {
+				response.Error(w, http.StatusBadRequest, "At least one profile field is required")
+				return
+			}
+
+			r = request.Set(r, "payload", &req)
+			next.ServeHTTP(w, r)
+		})
+	}
+}

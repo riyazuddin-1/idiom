@@ -91,6 +91,29 @@ func (s *Service) Register(ctx context.Context, input RegisterInput) (*Identity,
 	return identity, nil
 }
 
+func (s *Service) GetByID(ctx context.Context, identityID string) (*Identity, error) {
+	return s.repo.GetByID(ctx, identityID)
+}
+
+func (s *Service) UpdateProfile(ctx context.Context, identityID string, input UpdateProfileInput) (*Identity, error) {
+	firstName := strings.TrimSpace(input.FirstName)
+	lastName := strings.TrimSpace(input.LastName)
+	displayName := strings.TrimSpace(input.DisplayName)
+
+	if displayName == "" {
+		displayName = strings.TrimSpace(strings.Join([]string{firstName, lastName}, " "))
+	}
+	if displayName == "" {
+		return nil, ErrInvalidProfile
+	}
+
+	return s.repo.UpdateProfile(ctx, identityID, UpdateProfileInput{
+		FirstName:   firstName,
+		LastName:    lastName,
+		DisplayName: displayName,
+	})
+}
+
 func buildDisplayName(firstName, lastName, email string) string {
 	name := strings.TrimSpace(strings.Join([]string{
 		strings.TrimSpace(firstName),

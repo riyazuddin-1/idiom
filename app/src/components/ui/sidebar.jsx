@@ -11,11 +11,11 @@ export default function Sidebar({
 
   return (
     <aside
-      className={`bg-foreground p-4 ${className}`}
+      className={`bg-foreground p-4 flex flex-col ${className}`}
       style={{ width }}
     >
       {header}
-      <nav className="space-y-2.5">
+      <nav className="flex-1 space-y-2.5">
         {groups.map((group) => (
           <ul key={group.name} className="flex flex-col gap-1">
             {group.links.map((link, index) => {

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"idiom-api-services/api/auth/config"
 	"idiom-api-services/api/auth/helpers"
 	"idiom-api-services/api/auth/middlewares"
@@ -395,15 +396,56 @@ func UpdatePasswordHandler(w http.ResponseWriter, r *http.Request) {
 
 // User
 func GetCurrentUserHandler(w http.ResponseWriter, r *http.Request) {
-	if user, ok := request.Get(r, "user").(*middlewares.AuthUser); ok && user != nil {
-		log.Printf("current user read requested project=%q identity=%q session=%q", user.ProjectID, user.IdentityID, user.SessionID)
+	user, ok := request.Get(r, "user").(*middlewares.AuthUser)
+	if !ok || user == nil {
+		response.Error(w, http.StatusUnauthorized, "Unauthorized")
+		return
 	}
-	// Implement logic to get current user information here
+
+	identity, err := config.Identities.GetByID(r.Context(), user.IdentityID)
+	if err != nil {
+		if errors.Is(err, identities.ErrIdentityNotFound) {
+			response.Error(w, http.StatusNotFound, "User not found")
+			return
+		}
+		log.Printf("current user read failed identity=%q: %v", user.IdentityID, err)
+		response.Error(w, http.StatusInternalServerError, "Failed to fetch user")
+		return
+	}
+
+	response.OK(w, "User fetched successfully", identity)
 }
 
 func UpdateCurrentUserHandler(w http.ResponseWriter, r *http.Request) {
-	if user, ok := request.Get(r, "user").(*middlewares.AuthUser); ok && user != nil {
-		log.Printf("current user update requested project=%q identity=%q session=%q", user.ProjectID, user.IdentityID, user.SessionID)
+	user, ok := request.Get(r, "user").(*middlewares.AuthUser)
+	if !ok || user == nil {
+		response.Error(w, http.StatusUnauthorized, "Unauthorized")
+		return
 	}
-	// Implement logic to update current user information here
+
+	req, ok := request.Get(r, "payload").(*middlewares.UpdateProfileRequest)
+	if !ok || req == nil {
+		response.Error(w, http.StatusBadRequest, "Invalid request payload")
+		return
+	}
+
+	identity, err := config.Identities.UpdateProfile(r.Context(), user.IdentityID, identities.UpdateProfileInput{
+		FirstName:   req.FirstName,
+		LastName:    req.LastName,
+		DisplayName: req.DisplayName,
+	})
+	if err != nil {
+		switch {
+		case errors.Is(err, identities.ErrIdentityNotFound):
+			response.Error(w, http.StatusNotFound, "User not found")
+		case errors.Is(err, identities.ErrInvalidProfile):
+			response.Error(w, http.StatusBadRequest, "Invalid profile details")
+		default:
+			log.Printf("current user update failed identity=%q: %v", user.IdentityID, err)
+			response.Error(w, http.StatusInternalServerError, "Failed to update user")
+		}
+		return
+	}
+
+	response.OK(w, "Profile updated successfully", identity)
 }

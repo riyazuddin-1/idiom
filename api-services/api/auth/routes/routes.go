@@ -74,7 +74,7 @@ func Mount(mux *http.ServeMux) {
 			case http.MethodGet:
 				handlers.GetCurrentUserHandler(w, r)
 			case http.MethodPut:
-				handlers.UpdateCurrentUserHandler(w, r)
+				middlewares.ValidateUpdateProfile()(http.HandlerFunc(handlers.UpdateCurrentUserHandler)).ServeHTTP(w, r)
 			default:
 				response.Error(w, http.StatusMethodNotAllowed, "Method not allowed")
 			}

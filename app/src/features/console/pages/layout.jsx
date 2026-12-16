@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Navigate, Outlet } from "react-router-dom";
 import useFetch from "@/platform/hooks/useFetch";
-import { clearAccessToken, isAuthenticated, isMockAuthEnabled } from "@/platform/api/auth";
+import { isAuthenticated, isMockAuthEnabled } from "@/platform/api/auth";
+import { logout } from "@/features/account/api";
 import Sidebar from "@/components/ui/sidebar";
-import Button from "@/components/ui/button";
+import SidebarProfile from "@/components/profile";
 import Spinner from "@/components/ui/spinner";
 import ChevronIcon from "@/components/ui/icons/chevron";
-import SignOutIcon from "@/components/ui/icons/sign-out";
 import OrgSwitcherModal from "@/features/console/components/org-switcher-modal";
 
 const ORG_STORAGE_KEY = "idiom_organization_id";
@@ -50,8 +50,8 @@ export default function ConsoleLayout({ onLogin }) {
     refetch();
   };
 
-  const handleSignOut = () => {
-    clearAccessToken();
+  const handleSignOut = async () => {
+    await logout();
     sessionStorage.removeItem(ORG_STORAGE_KEY);
     window.location.href = "/";
   };
@@ -74,9 +74,6 @@ export default function ConsoleLayout({ onLogin }) {
     <div className="mb-6 space-y-3">
       <div className="flex items-center justify-between">
         <span className="font-bold text-lg text-contrast tracking-tight">Idiom</span>
-        <Button onClick={handleSignOut} ariaLabel="Sign out" className="hover:bg-highlight rounded-bravo">
-          <SignOutIcon size={18} />
-        </Button>
       </div>
 
       <button
@@ -94,7 +91,13 @@ export default function ConsoleLayout({ onLogin }) {
 
   return (
     <div className="min-h-screen bg-background text-text flex">
-      <Sidebar groups={sidebarGroups} header={header} width="260px" className="border-r border-highlight shrink-0" />
+      <Sidebar
+        groups={sidebarGroups}
+        header={header}
+        footer={<SidebarProfile onSignOut={handleSignOut} />}
+        width="260px"
+        className="border-r border-highlight shrink-0"
+      />
 
       <main className="flex-1 p-8 max-w-5xl">
         {loading && !selectedOrg ? (
