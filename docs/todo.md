@@ -1,17 +1,14 @@
 # Idiom Feature Completion Plan
 
-This plan covers the four pending areas:
-1. **Profile Management** (Auth `/me` API + Console sidebar profile)
-2. **Organization Management** (Settings + Members)
-3. **Organization Overview** (Rich workspace dashboard)
-4. **API Keys Flow** (Whether it is needed and how to design it cleanly)
-
-> [!IMPORTANT]
-> No code has been modified yet. Implementation will begin only after you approve and confirm whether to include **Section 4 (API Keys)** now or defer it.
+This plan covers the four areas:
+1. [x] **Profile Management** (Auth `/me` API + Console sidebar profile) — **Done**
+2. [x] **Organization Management** (Settings + Members) — **Done**
+3. [x] **Organization Overview** (Rich workspace dashboard) — **Done**
+4. [ ] **API Keys Flow** (Whether it is needed and how to design it cleanly) — **Pending**
 
 ---
 
-## 1. Profile Management (Auth + Console)
+## 1. Profile Management (Auth + Console) ✅ Done
 
 ### Current Gap
 - `api/auth/handlers/handlers.go`: `GetCurrentUserHandler` (`GET /api/v1/me`) and `UpdateCurrentUserHandler` (`PUT /api/v1/me`) are empty stubs.
@@ -31,7 +28,7 @@ This plan covers the four pending areas:
 
 ---
 
-## 2. Organization Management
+## 2. Organization Management ✅ Done
 
 ### Current Gap
 - Backend already has `PUT /organizations/{oid}`, `PUT /organizations/{oid}/status`, `DELETE /organizations/{oid}`, and member routes (`GET /members`, `PUT /members/{uid}/status`, `DELETE /members/{uid}`), **but**:
@@ -50,7 +47,7 @@ This plan covers the four pending areas:
 
 ---
 
-## 3. Proper Organization Overview (`/console`)
+## 3. Proper Organization Overview (`/console`) ✅ Done
 
 ### Current Gap
 - `features/console/pages/dashboard.jsx` only shows organization count and project count.
