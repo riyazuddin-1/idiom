@@ -12,10 +12,13 @@ idiom/
 │   │       └── main.go
 │   │
 │   ├── web/
-│   │   ├── auth/
-│   │   │   └── main.go
+│   │   ├── auth/                   # Go-rendered auth pages (see docs/auth-web.md)
+│   │   │   ├── handlers/
+│   │   │   ├── routes/
+│   │   │   ├── static/
+│   │   │   └── templates/
 │   │   └── console/
-│   │       └── main.go
+│   │       └── routes/
 │   │
 │   ├── api/
 │   ├── domains/
@@ -364,7 +367,7 @@ Start Command:
 ./app
 ```
 
-The auth service continues to run independently from the console service.
+The auth service continues to run independently from the console service. See [auth-web.md](./auth-web.md) for template, static asset (`/_auth/static/`), and working-directory details.
 
 ---
 
@@ -676,6 +679,12 @@ The `dist/` directory does not need to be committed.
 
 ---
 
+### Auth static assets & working-directory rule
+
+The auth service serves its template assets from `/_auth/static/` (mapped to `web/auth/static/`). Keep this route mounted in `web/auth/routes/routes.go`, keep the 2-segment prefix (`/_auth/static/` rather than `/_auth/`) so it does not conflict with `/{project_id}/login` in Go's `ServeMux`, and always run `./cmd/auth` from `api-services/`. See [auth-web.md](./auth-web.md).
+
+---
+
 ### Go server rule
 
 The production console process is the Go server:
@@ -708,10 +717,13 @@ idiom/
 │   │       └── main.go
 │   │
 │   ├── web/
-│   │   ├── auth/
-│   │   │   └── main.go
+│   │   ├── auth/                   # Go-rendered auth pages (see docs/auth-web.md)
+│   │   │   ├── handlers/
+│   │   │   ├── routes/
+│   │   │   ├── static/
+│   │   │   └── templates/
 │   │   └── console/
-│   │       └── main.go
+│   │       └── routes/
 │   │
 │   ├── api/
 │   │   ├── auth/

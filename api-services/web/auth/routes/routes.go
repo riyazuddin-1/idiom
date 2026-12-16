@@ -7,6 +7,8 @@ import (
 )
 
 func Mount(mux *http.ServeMux) {
+	mux.Handle("/_auth/static/", http.StripPrefix("/_auth/static/", http.FileServer(http.Dir("web/auth/static"))))
+
 	mux.HandleFunc("/{project_id}/login", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			response.Error(w, http.StatusMethodNotAllowed, "Method not allowed")
