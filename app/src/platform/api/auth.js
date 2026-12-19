@@ -1,26 +1,14 @@
 import { AUTH_BASE } from "@/platform/config/env";
 
 const ACCESS_TOKEN_KEY = "idiom_access_token";
-const MOCK_TOKEN = "mock-dev-token";
 
 let accessToken = sessionStorage.getItem(ACCESS_TOKEN_KEY);
-
-export function isMockAuthEnabled() {
-  return (
-    import.meta.env.DEV &&
-    String(import.meta.env.VITE_USE_MOCK_AUTH || "").toLowerCase() === "true"
-  );
-}
 
 export function isAuthenticated() {
   return !!getAccessToken();
 }
 
 export function getAccessToken() {
-  if (isMockAuthEnabled()) {
-    return sessionStorage.getItem(ACCESS_TOKEN_KEY) || MOCK_TOKEN;
-  }
-
   return accessToken;
 }
 
@@ -39,11 +27,6 @@ export function clearAccessToken() {
 }
 
 export async function authenticate(code) {
-  if (isMockAuthEnabled()) {
-    setAccessToken(MOCK_TOKEN);
-    return MOCK_TOKEN;
-  }
-
   const response = await fetch(`${AUTH_BASE}/session/token`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Project-ID": "idiom" },
@@ -61,11 +44,6 @@ export async function authenticate(code) {
 }
 
 export async function reAuthenticate() {
-  if (isMockAuthEnabled()) {
-    setAccessToken(MOCK_TOKEN);
-    return MOCK_TOKEN;
-  }
-
   const response = await fetch(`${AUTH_BASE}/token`, {
     method: "POST",
     headers: { "X-Project-ID": "idiom" },

@@ -1,5 +1,4 @@
-import { clearAccessToken, getAccessToken, isMockAuthEnabled, reAuthenticate } from "./auth";
-import { mockApiFetch } from "./mock";
+import { clearAccessToken, getAccessToken, reAuthenticate } from "./auth";
 
 export async function envelope(url, options) {
   const response = await apiFetch(url, options);
@@ -26,10 +25,6 @@ export function json(method, body) {
 }
 
 export default async function apiFetch(url, options = {}, requireAuth = true) {
-  if (isMockAuthEnabled() && typeof url === "string" && url.startsWith("/api/v1/")) {
-    return mockApiFetch(url, options);
-  }
-
   const token = getAccessToken();
 
   const request = (accessToken) =>

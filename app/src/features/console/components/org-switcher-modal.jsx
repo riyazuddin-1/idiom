@@ -15,6 +15,8 @@ export default function OrgSwitcherModal({
   currentOrgId,
   onSelect,
   onCreated,
+  onAcceptInvite,
+  onDeclineInvite,
   onClose,
 }) {
   const [showForm, setShowForm] = useState(false);
@@ -116,7 +118,46 @@ export default function OrgSwitcherModal({
           {!loading && !error && (
             <ul className="flex flex-col gap-1 max-h-60 overflow-y-auto">
               {(organizations || []).map((org) => {
+                const invited = org.membership_status === "invited";
                 const active = org.id === currentOrgId;
+
+                if (invited) {
+                  return (
+                    <li
+                      key={org.id}
+                      className="px-3 py-2 rounded-bravo border border-accent/40 bg-accent/10 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-sm text-contrast">
+                          {org.name}
+                        </p>
+                        <p className="text-xs text-text/70 capitalize">
+                          Invited · {org.role || "member"}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <Button
+                          type="button"
+                          onClick={async () => {
+                            await onAcceptInvite?.(org.id);
+                            onClose();
+                          }}
+                          className="px-2.5 py-1 text-xs rounded-alpha bg-contrast text-foreground font-semibold"
+                        >
+                          Join
+                        </Button>
+                        <Button
+                          type="button"
+                          onClick={() => onDeclineInvite?.(org.id)}
+                          className="px-2 py-1 text-xs rounded-alpha border border-highlight hover:bg-highlight"
+                        >
+                          Decline
+                        </Button>
+                      </div>
+                    </li>
+                  );
+                }
+
                 return (
                   <li key={org.id}>
                     <button

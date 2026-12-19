@@ -11,7 +11,7 @@ export default function Sidebar({
 
   return (
     <aside
-      className={`bg-foreground p-4 flex flex-col ${className}`}
+      className={`bg-foreground p-4 flex flex-col sticky top-0 h-screen overflow-y-auto shrink-0 ${className}`}
       style={{ width }}
     >
       {header}

@@ -7,6 +7,7 @@ import (
 	"idiom-api-services/domains/projects"
 	"idiom-api-services/domains/sessions"
 	"idiom-api-services/packages/database/postgres"
+	"idiom-api-services/packages/email"
 	"idiom-api-services/packages/jwt"
 	"log"
 )
@@ -18,6 +19,7 @@ var (
 	Organizations *organizations.Service
 	Members       *organizations.MemberService
 	Projects      *projects.Service
+	EmailSender   email.Sender
 	JWTSettings   *jwt.JWTSettings
 )
 
@@ -34,6 +36,7 @@ func Initialize(ctx context.Context) error {
 	Organizations = organizations.NewService(PG)
 	Members = organizations.NewMemberService(PG)
 	Projects = projects.NewService(PG)
+	EmailSender = email.NewHTTPMailSender()
 
 	JWTSettings = jwt.NewJWTSettings(
 		"",

@@ -1,6 +1,11 @@
 package config
 
-import "os"
+import (
+	"idiom-api-services/packages/env"
+	"os"
+)
+
+var _ = env.Load(".env")
 
 var (
 	PostgresDSN  = os.Getenv("POSTGRES_DSN")

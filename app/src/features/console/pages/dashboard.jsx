@@ -132,7 +132,7 @@ export default function Dashboard() {
             to="/console/projects"
             className="px-3 py-1.5 rounded-alpha bg-contrast text-foreground text-xs font-semibold hover:bg-contrast-highlight transition-colors"
           >
-            + New project
+            All projects &rarr;
           </Link>
         </div>
 

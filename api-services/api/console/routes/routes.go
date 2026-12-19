@@ -55,11 +55,27 @@ func Mount(mux *http.ServeMux) {
 		)(http.HandlerFunc(handlers.UpdateOrganizationStatusHandler)),
 	))
 
+	// Organization invitation routes
+	mux.Handle("POST /organizations/{oid}/invitations/accept", auth(
+		http.HandlerFunc(handlers.AcceptOrganizationInvitationHandler),
+	))
+
+	mux.Handle("POST /organizations/{oid}/invitations/decline", auth(
+		http.HandlerFunc(handlers.DeclineOrganizationInvitationHandler),
+	))
+
 	// Organization member routes
 	mux.Handle("GET /organizations/{oid}/members", auth(
 		middleware.Chain(
 			middlewares.AuthorizeOrg("admin"),
 		)(http.HandlerFunc(handlers.ListOrganizationMembersHandler)),
+	))
+
+	mux.Handle("POST /organizations/{oid}/members/invite", auth(
+		middleware.Chain(
+			middlewares.AuthorizeOrg("admin"),
+			middlewares.ValidateInviteMember(),
+		)(http.HandlerFunc(handlers.InviteOrganizationMemberHandler)),
 	))
 
 	mux.Handle("PUT /organizations/{oid}/members/{uid}/status", auth(

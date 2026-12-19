@@ -50,3 +50,19 @@ export function deleteOrganizationMember(orgId, identityId) {
     method: "DELETE",
   });
 }
+
+export function inviteOrganizationMember(orgId, input) {
+  return send(`/api/v1/organizations/${orgId}/members/invite`, json("POST", input));
+}
+
+export function acceptOrganizationInvitation(orgId) {
+  return send(`/api/v1/organizations/${orgId}/invitations/accept`, {
+    method: "POST",
+  });
+}
+
+export function declineOrganizationInvitation(orgId) {
+  return sendNoContent(`/api/v1/organizations/${orgId}/invitations/decline`, {
+    method: "POST",
+  });
+}

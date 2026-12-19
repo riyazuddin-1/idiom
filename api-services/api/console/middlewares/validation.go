@@ -100,3 +100,21 @@ func ValidateUpdateProject() middleware.Middleware {
 		})
 	}
 }
+
+func ValidateInviteMember() middleware.Middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			res := request.Body[organizations.InviteMemberInput](r)
+			if res.Err != nil {
+				response.Error(w, http.StatusBadRequest, "Invalid request body")
+				return
+			}
+			if strings.TrimSpace(res.Data.Email) == "" {
+				response.Error(w, http.StatusBadRequest, "Email is required")
+				return
+			}
+			r = request.Set(r, "payload", &res.Data)
+			next.ServeHTTP(w, r)
+		})
+	}
+}

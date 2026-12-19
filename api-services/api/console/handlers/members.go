@@ -6,6 +6,7 @@ import (
 	"idiom-api-services/api/console/config"
 	"idiom-api-services/api/console/middlewares"
 	"idiom-api-services/domains/organizations"
+	"idiom-api-services/packages/email"
 	"idiom-api-services/packages/request"
 	response "idiom-api-services/packages/response"
 	"log"
@@ -151,6 +152,109 @@ func DeleteOrganizationMemberHandler(w http.ResponseWriter, r *http.Request) {
 		organizationID,
 		identityID,
 	)
+
+	response.NoContent(w)
+}
+
+func InviteOrganizationMemberHandler(w http.ResponseWriter, r *http.Request) {
+	user, ok := request.Get(r, "user").(*authmiddlewares.AuthUser)
+	if !ok || user == nil {
+		response.Error(w, http.StatusUnauthorized, "Unauthorized")
+		return
+	}
+
+	organizationID := r.PathValue("oid")
+	if organizationID == "" {
+		response.Error(w, http.StatusBadRequest, "Organization ID is required")
+		return
+	}
+
+	req := request.Get(r, "payload").(*organizations.InviteMemberInput)
+
+	member, err := config.Members.Invite(r.Context(), organizationID, user.ProjectID, user.IdentityID, *req)
+	if err != nil {
+		switch {
+		case errors.Is(err, organizations.ErrInvalidMemberRole):
+			response.Error(w, http.StatusBadRequest, "Invalid member role")
+		case errors.Is(err, organizations.ErrInviteeNotFound):
+			response.Error(w, http.StatusNotFound, "User with that email was not found")
+		case errors.Is(err, organizations.ErrAlreadyMember):
+			response.Error(w, http.StatusConflict, "User is already a member")
+		case errors.Is(err, organizations.ErrAlreadyInvited):
+			response.Error(w, http.StatusConflict, "User has already been invited")
+		default:
+			log.Printf("console invite failed identity=%q organization=%q: %v", user.IdentityID, organizationID, err)
+			response.Error(w, http.StatusInternalServerError, "Failed to invite member")
+		}
+		return
+	}
+
+	orgName := organizationID
+	if org, err := config.Organizations.GetByID(r.Context(), user.IdentityID, organizationID); err == nil && org != nil {
+		orgName = org.Name
+	}
+
+	if err := config.EmailSender.Send(r.Context(), email.Message{
+		To:       member.Email,
+		Subject:  "You've been invited to " + orgName + " on Idiom",
+		TextBody: "You have been invited to join " + orgName + " as a " + member.Role + ". Open your Idiom Console and select Join in the organization switcher to accept.",
+		HTMLBody: "<p>You have been invited to join <strong>" + orgName + "</strong> as a <strong>" + member.Role + "</strong>.</p><p>Open your Idiom Console and click <strong>Join</strong> in the organization switcher to accept.</p>",
+	}); err != nil {
+		log.Printf("console invite email failed organization=%q to=%q: %v", organizationID, member.Email, err)
+	}
+
+	response.Created(w, "Member invited", member)
+}
+
+func AcceptOrganizationInvitationHandler(w http.ResponseWriter, r *http.Request) {
+	user, ok := request.Get(r, "user").(*authmiddlewares.AuthUser)
+	if !ok || user == nil {
+		response.Error(w, http.StatusUnauthorized, "Unauthorized")
+		return
+	}
+
+	organizationID := r.PathValue("oid")
+	if organizationID == "" {
+		response.Error(w, http.StatusBadRequest, "Organization ID is required")
+		return
+	}
+
+	member, err := config.Members.AcceptInvitation(r.Context(), organizationID, user.IdentityID)
+	if err != nil {
+		if errors.Is(err, organizations.ErrInvitationNotFound) {
+			response.Error(w, http.StatusNotFound, "Invitation not found")
+			return
+		}
+		log.Printf("console invitation accept failed identity=%q organization=%q: %v", user.IdentityID, organizationID, err)
+		response.Error(w, http.StatusInternalServerError, "Failed to accept invitation")
+		return
+	}
+
+	response.OK(w, "Invitation accepted", member)
+}
+
+func DeclineOrganizationInvitationHandler(w http.ResponseWriter, r *http.Request) {
+	user, ok := request.Get(r, "user").(*authmiddlewares.AuthUser)
+	if !ok || user == nil {
+		response.Error(w, http.StatusUnauthorized, "Unauthorized")
+		return
+	}
+
+	organizationID := r.PathValue("oid")
+	if organizationID == "" {
+		response.Error(w, http.StatusBadRequest, "Organization ID is required")
+		return
+	}
+
+	if err := config.Members.DeclineInvitation(r.Context(), organizationID, user.IdentityID); err != nil {
+		if errors.Is(err, organizations.ErrInvitationNotFound) {
+			response.Error(w, http.StatusNotFound, "Invitation not found")
+			return
+		}
+		log.Printf("console invitation decline failed identity=%q organization=%q: %v", user.IdentityID, organizationID, err)
+		response.Error(w, http.StatusInternalServerError, "Failed to decline invitation")
+		return
+	}
 
 	response.NoContent(w)
 }

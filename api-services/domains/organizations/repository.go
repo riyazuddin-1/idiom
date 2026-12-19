@@ -24,12 +24,14 @@ func (r *Repository) ListByIdentityID(ctx context.Context, identityID string) ([
 			o.name,
 			o.slug,
 			o.status,
+			om.status,
+			om.role,
 			o.created_at,
 			o.updated_at
 		FROM organizations o
 		INNER JOIN org_members om ON om.organization_id = o.id
 		WHERE om.identity_id = $1
-			AND om.status = 'active'
+			AND om.status IN ('active', 'invited')
 		ORDER BY o.created_at DESC
 	`, identityID)
 	if err != nil {
@@ -45,6 +47,8 @@ func (r *Repository) ListByIdentityID(ctx context.Context, identityID string) ([
 			&organization.Name,
 			&organization.Slug,
 			&organization.Status,
+			&organization.MembershipStatus,
+			&organization.Role,
 			&organization.CreatedAt,
 			&organization.UpdatedAt,
 		); err != nil {

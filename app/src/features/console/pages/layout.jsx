@@ -1,10 +1,15 @@
 import { useState } from "react";
 import { Navigate, Outlet } from "react-router-dom";
 import useFetch from "@/platform/hooks/useFetch";
-import { isAuthenticated, isMockAuthEnabled } from "@/platform/api/auth";
+import { isAuthenticated } from "@/platform/api/auth";
 import { logout } from "@/features/account/api";
+import {
+  acceptOrganizationInvitation,
+  declineOrganizationInvitation,
+} from "@/features/console/api";
 import Sidebar from "@/components/ui/sidebar";
 import SidebarProfile from "@/components/profile";
+import Button from "@/components/ui/button";
 import Spinner from "@/components/ui/spinner";
 import ChevronIcon from "@/components/ui/icons/chevron";
 import OrgSwitcherModal from "@/features/console/components/org-switcher-modal";
@@ -25,14 +30,17 @@ export default function ConsoleLayout({ onLogin }) {
   );
   const [modalOpen, setModalOpen] = useState(false);
 
+  const activeOrganizations = (organizations || []).filter(
+    (org) => org.membership_status !== "invited",
+  );
+
   const selectedOrg =
-    (organizations &&
-      selectedOrgId &&
-      organizations.find((org) => org.id === selectedOrgId)) ||
-    (organizations && organizations[0]) ||
+    (selectedOrgId &&
+      activeOrganizations.find((org) => org.id === selectedOrgId)) ||
+    activeOrganizations[0] ||
     null;
 
-  if (!authenticated && !isMockAuthEnabled()) {
+  if (!authenticated) {
     if (onLogin) {
       onLogin();
       return null;
@@ -47,6 +55,18 @@ export default function ConsoleLayout({ onLogin }) {
 
   const handleCreatedOrg = (org) => {
     handleSelectOrg(org);
+    refetch();
+  };
+
+  const handleAcceptInvite = async (orgId) => {
+    await acceptOrganizationInvitation(orgId);
+    setSelectedOrgId(orgId);
+    sessionStorage.setItem(ORG_STORAGE_KEY, orgId);
+    refetch();
+  };
+
+  const handleDeclineInvite = async (orgId) => {
+    await declineOrganizationInvitation(orgId);
     refetch();
   };
 
@@ -109,17 +129,17 @@ export default function ConsoleLayout({ onLogin }) {
         header={header}
         footer={<SidebarProfile onSignOut={handleSignOut} />}
         width="260px"
-        className="border-r border-highlight shrink-0"
+        className="border-r border-highlight"
       />
 
-      <main className="flex-1 p-8 max-w-5xl">
+      <main className="min-w-0 flex-1 p-8 max-w-5xl">
         {loading && !selectedOrg ? (
           <Spinner label="Loading workspace" />
         ) : (
           <Outlet
             context={{
               organization: selectedOrg,
-              organizations: organizations || [],
+              organizations: activeOrganizations,
               refetchOrganizations: refetch,
               openOrgModal: () => setModalOpen(true),
             }}
@@ -135,6 +155,8 @@ export default function ConsoleLayout({ onLogin }) {
           currentOrgId={selectedOrg?.id}
           onSelect={handleSelectOrg}
           onCreated={handleCreatedOrg}
+          onAcceptInvite={handleAcceptInvite}
+          onDeclineInvite={handleDeclineInvite}
           onClose={() => setModalOpen(false)}
         />
       )}

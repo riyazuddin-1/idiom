@@ -6,6 +6,8 @@ import { PrimaryButton } from "@/components/ui/button";
 import PowerInput from "@/components/ui/input";
 import ErrorMessage from "@/components/ui/error-message";
 import Spinner from "@/components/ui/spinner";
+import Modal from "../../../components/ui/modal";
+import Button from "../../../components/ui/button";
 
 export default function ProjectsList() {
   const { organization } = useOutletContext();
@@ -25,7 +27,9 @@ export default function ProjectsList() {
 
   if (!organization) {
     return (
-      <p className="text-sm text-text/70">Select or create an organization first.</p>
+      <p className="text-sm text-text/70">
+        Select or create an organization first.
+      </p>
     );
   }
 
@@ -56,28 +60,35 @@ export default function ProjectsList() {
           </p>
         </div>
         <PrimaryButton onClick={() => setShowForm((v) => !v)}>
-          {showForm ? "Cancel" : "+ New project"}
+          + Create
         </PrimaryButton>
       </div>
 
       {showForm && (
-        <form
-          onSubmit={handleCreate}
-          className="p-4 rounded-bravo border border-highlight bg-foreground space-y-3 max-w-md"
-        >
-          <PowerInput
-            id="project-name"
-            label="Project name"
-            value={name}
-            onChange={setName}
-            required
-            autoFocus
-          />
-          <ErrorMessage message={formError} />
-          <PrimaryButton type="submit" disabled={creating}>
-            {creating ? "Creating..." : "Create project"}
-          </PrimaryButton>
-        </form>
+        <Modal onClose={() => setShowForm(false)}>
+          <form onSubmit={handleCreate} className="space-y-4">
+            <PowerInput
+              id="project-name"
+              label="Project name"
+              value={name}
+              onChange={setName}
+              required
+              autoFocus
+            />
+            <ErrorMessage message={formError} />
+            <div className="flex gap-2 text-sm">
+              <Button
+                className="ms-auto rounded-alpha bg-element border border-highlight p-2 px-4"
+                onClick={() => setShowForm(false)}
+              >
+                Cancel
+              </Button>
+              <PrimaryButton type="submit" disabled={creating}>
+                {creating ? "Creating..." : "Create project"}
+              </PrimaryButton>
+            </div>
+          </form>
+        </Modal>
       )}
 
       {loading && <Spinner label="Loading projects" />}
@@ -92,7 +103,9 @@ export default function ProjectsList() {
               className="p-5 rounded-bravo border border-highlight bg-foreground hover:border-contrast transition-colors flex items-center justify-between"
             >
               <div>
-                <div className="font-semibold text-contrast">{project.name}</div>
+                <div className="font-semibold text-contrast">
+                  {project.name}
+                </div>
                 <div className="text-xs text-text/60 mt-1">{project.slug}</div>
               </div>
               <span className="text-xs px-2 py-0.5 rounded-alpha border border-highlight bg-background capitalize">
@@ -101,7 +114,9 @@ export default function ProjectsList() {
             </Link>
           ))}
           {(!projects || projects.length === 0) && (
-            <p className="text-sm text-text/60">No projects in this organization yet.</p>
+            <p className="text-sm text-text/60">
+              No projects in this organization yet.
+            </p>
           )}
         </div>
       )}

@@ -22,6 +22,7 @@ idiom/
 │   │
 │   ├── api/
 │   ├── domains/
+│   ├── migrations/                 # PostgreSQL schema & local seed SQL
 │   └── packages/
 │
 └── app/                       # React/Vite console application
@@ -37,6 +38,8 @@ idiom/
 ---
 
 # Development
+
+See [local-setup.md](./local-setup.md) for the full local PostgreSQL setup, migrations, environment files, and auth/invitation working logic.
 
 ## Go API
 
@@ -730,6 +733,7 @@ idiom/
 │   │   └── console/
 │   │
 │   ├── domains/
+│   ├── migrations/                 # PostgreSQL schema & local seed SQL
 │   └── packages/
 │
 └── app/
